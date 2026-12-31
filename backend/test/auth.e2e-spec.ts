@@ -4,6 +4,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { CurrentUser, Roles, type AuthUser } from '../src/auth/decorators.js';
+import { MailService, type Mail } from '../src/core/mail.service.js';
 
 /** Stands in for the routes that later phases add. */
 @Controller('probe')
@@ -29,6 +30,7 @@ const LAN = {
 describe('auth', () => {
   let app: INestApplication;
   let db: DataSource;
+  const send = vi.fn<(mail: Mail) => Promise<void>>();
 
   const post = (path: string, body: object = {}, cookie = '') =>
     request(app.getHttpServer())
@@ -52,7 +54,10 @@ describe('auth', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [ProbeController],
-    }).compile();
+    })
+      .overrideProvider(MailService)
+      .useValue({ send })
+      .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     await app.init();
@@ -64,6 +69,7 @@ describe('auth', () => {
 
   beforeEach(async () => {
     await db.query('TRUNCATE users, audit_logs CASCADE');
+    send.mockReset().mockResolvedValue();
     await post('register', LAN).expect(201);
   });
 
@@ -203,6 +209,138 @@ describe('auth', () => {
     ])('rejects %o', async (body, message) => {
       const res = await post('login', body).expect(400);
       expect(res.body.message).toBe(message);
+    });
+  });
+
+  describe('password reset', () => {
+    const NEW_PASSWORD = 'matkhaumoi';
+    const BAD_LINK = 'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.';
+    const mailCount = (count: number) =>
+      vi.waitFor(() => expect(send).toHaveBeenCalledTimes(count));
+    const requestToken = async (): Promise<string> => {
+      const count = send.mock.calls.length + 1;
+      await post('forgot-password', { email: LAN.email }).expect(204);
+      await mailCount(count);
+      return /\/\?reset=([\w-]+)/.exec(send.mock.lastCall![0].text)![1];
+    };
+    const allowAnotherLink = () =>
+      db.query(
+        `UPDATE password_reset_tokens SET created_at = now() - interval '61 seconds'`,
+      );
+
+    it('TC-04: the emailed link sets a new password and ends old sessions', async () => {
+      const cookie = await login();
+      const token = await requestToken();
+      expect(send.mock.lastCall![0].to).toBe(LAN.email);
+      const rows = await db.query(
+        `SELECT 1 FROM password_reset_tokens WHERE token_hash = $1`,
+        [token],
+      );
+      expect(rows).toEqual([]);
+
+      await post('reset-password', { token, password: NEW_PASSWORD }).expect(
+        204,
+      );
+      await get('auth/me', cookie).expect(401);
+      await post('login', {
+        identifier: LAN.email,
+        password: LAN.password,
+      }).expect(401);
+      await login(LAN.email, NEW_PASSWORD);
+      expect(await actions()).toContain('password_reset');
+    });
+
+    it('TC-05: refuses a link that was used, has expired or never existed', async () => {
+      const token = await requestToken();
+      await db.query(
+        `UPDATE password_reset_tokens SET expires_at = now() - interval '1 second'`,
+      );
+      const refuse = async (value: unknown) => {
+        const res = await post('reset-password', {
+          token: value,
+          password: NEW_PASSWORD,
+        }).expect(400);
+        expect(res.body.message).toBe(BAD_LINK);
+      };
+      await refuse(token);
+      await db.query(
+        `UPDATE password_reset_tokens SET expires_at = now() + interval '1 minute'`,
+      );
+      await post('reset-password', { token, password: NEW_PASSWORD }).expect(
+        204,
+      );
+      await refuse(token);
+      await refuse('khong-co');
+      await refuse(undefined);
+      await login(LAN.email, NEW_PASSWORD);
+    });
+
+    it('lets a link work once, even when used twice at the same time', async () => {
+      const token = await requestToken();
+      const results = await Promise.all([
+        post('reset-password', { token, password: 'matkhau-a' }),
+        post('reset-password', { token, password: 'matkhau-b' }),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([204, 400]);
+    });
+
+    it('cancels the other links once one is used', async () => {
+      const first = await requestToken();
+      await allowAnotherLink();
+      const second = await requestToken();
+      await post('reset-password', {
+        token: second,
+        password: NEW_PASSWORD,
+      }).expect(204);
+      await post('reset-password', {
+        token: first,
+        password: 'matkhau-x',
+      }).expect(400);
+    });
+
+    it('answers alike for unknown and locked accounts, but sends them nothing', async () => {
+      await post('register', { ...LAN, email: 'khoa@demo.vn' }).expect(201);
+      await db.query(
+        `UPDATE users SET status = 'locked' WHERE email = 'khoa@demo.vn'`,
+      );
+      await post('forgot-password', { email: 'no@demo.vn' }).expect(204);
+      await post('forgot-password', { email: 'khoa@demo.vn' }).expect(204);
+      await requestToken();
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send.mock.lastCall![0].to).toBe(LAN.email);
+    });
+
+    it('sends one link a minute, unless sending failed', async () => {
+      send.mockRejectedValueOnce(new Error('SMTP down'));
+      await post('forgot-password', { email: LAN.email }).expect(204);
+      await vi.waitFor(async () => {
+        expect(send).toHaveBeenCalledTimes(1);
+        expect(await db.query(`SELECT 1 FROM password_reset_tokens`)).toEqual(
+          [],
+        );
+      });
+      await requestToken();
+
+      await post('forgot-password', { email: LAN.email }).expect(204);
+      await post('register', { ...LAN, email: 'duc@demo.vn' }).expect(201);
+      await post('forgot-password', { email: ' DUC@demo.vn ' }).expect(204);
+      await mailCount(3);
+      expect(send.mock.lastCall![0].to).toBe('duc@demo.vn');
+    });
+
+    it('rejects a malformed email and a weak password', async () => {
+      const email = await post('forgot-password', { email: 'abc' }).expect(400);
+      expect(email.body.message).toBe('Email không hợp lệ.');
+      const token = await requestToken();
+      const weak = await post('reset-password', {
+        token,
+        password: '12345',
+      }).expect(400);
+      expect(weak.body.message).toBe('Mật khẩu từ 6 đến 128 ký tự.');
+      // The link survives a typo.
+      await post('reset-password', { token, password: NEW_PASSWORD }).expect(
+        204,
+      );
     });
   });
 

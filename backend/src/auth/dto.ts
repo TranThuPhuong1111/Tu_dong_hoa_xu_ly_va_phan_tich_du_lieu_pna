@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsEmail,
   IsOptional,
+  IsString,
   Length,
   Matches,
 } from 'class-validator';
@@ -22,6 +23,11 @@ const TrimLower = () =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   );
 
+const IsNewPassword = () =>
+  Length(MIN_PASSWORD, MAX_PASSWORD, {
+    message: `Mật khẩu từ ${MIN_PASSWORD} đến ${MAX_PASSWORD} ký tự.`,
+  });
+
 export class RegisterDto {
   @Trim()
   @Length(1, 100, {
@@ -37,9 +43,21 @@ export class RegisterDto {
   @IsEmail({}, { message: 'Email không hợp lệ.' })
   email: string;
 
-  @Length(MIN_PASSWORD, MAX_PASSWORD, {
-    message: `Mật khẩu từ ${MIN_PASSWORD} đến ${MAX_PASSWORD} ký tự.`,
-  })
+  @IsNewPassword()
+  password: string;
+}
+
+export class ForgotPasswordDto {
+  @TrimLower()
+  @IsEmail({}, { message: 'Email không hợp lệ.' })
+  email: string;
+}
+
+export class ResetPasswordDto {
+  @IsString({ message: 'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.' })
+  token: string;
+
+  @IsNewPassword()
   password: string;
 }
 

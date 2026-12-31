@@ -202,8 +202,8 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 | `POST /auth/logout` | `204` |
 | `GET /auth/me` | User, `401` nếu chưa đăng nhập |
 | `GET /auth/google`, `/auth/google/callback` | Chuyển hướng trình duyệt |
-| `POST /auth/forgot-password` | `{ email }` → luôn `204`, không để lộ email có tồn tại hay không |
-| `POST /auth/reset-password` | `{ token, password }` → `204`. `400` nếu link đã dùng hoặc quá 15 phút. Link có dạng `/?reset=<token>` |
+| `POST /auth/forgot-password` | `{ email }` → `204` dù email có tồn tại hay không, `400` nếu sai định dạng. Email gửi ngầm, mỗi tài khoản tối đa một link mỗi phút, tài khoản bị khóa không nhận link |
+| `POST /auth/reset-password` | `{ token, password }` → `204`. `400` nếu link đã dùng hoặc quá 15 phút. Đổi xong thì mọi phiên và link cũ của tài khoản hết hiệu lực. Link có dạng `/?reset=<token>` |
 
 User là `{ "id": "…", "email": "lan@demo.vn", "name": "Nguyễn Thị Lan", "role": "user" }`.
 

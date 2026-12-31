@@ -36,6 +36,14 @@ docker compose exec db psql -U dataflow -d dataflow -c "UPDATE users SET role = 
 
 Tải lại trang để vào màn quản trị.
 
+## Gửi email đặt lại mật khẩu
+
+Khi `SMTP_HOST` trong `.env` còn trống, backend in nội dung email, kèm link, ra cửa sổ lệnh đang chạy `npm run start:dev`. Để gửi thật bằng Gmail:
+
+1. Bật xác minh 2 bước cho tài khoản Google, rồi tạo [mật khẩu ứng dụng](https://myaccount.google.com/apppasswords).
+2. Điền vào `.env`: `SMTP_HOST=smtp.gmail.com`, `SMTP_USER` là địa chỉ Gmail, `SMTP_PASS` là mật khẩu ứng dụng.
+3. Chạy lại backend.
+
 ## Test
 
 ```powershell

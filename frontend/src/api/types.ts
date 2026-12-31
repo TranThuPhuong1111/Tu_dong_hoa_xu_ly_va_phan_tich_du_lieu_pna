@@ -166,6 +166,7 @@ export type AuditAction =
   | 'register'
   | 'login'
   | 'logout'
+  | 'password_reset'
   | 'access_denied'
   | 'job_create'
   | 'job_delete'
