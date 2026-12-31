@@ -15,7 +15,9 @@
     "lint": "oxlint src/ test/",
     "test": "vitest run",
     "migration:run": "npm run build && typeorm migration:run -d dist/database/data-source.js",
-    "migration:revert": "npm run build && typeorm migration:revert -d dist/database/data-source.js"
+    "migration:revert": "npm run build && typeorm migration:revert -d dist/database/data-source.js",
+    "db:backup": "node scripts/db.mjs backup",
+    "db:restore": "node scripts/db.mjs restore"
   },
   "dependencies": {
     "@nestjs/common": "^12.8.0",

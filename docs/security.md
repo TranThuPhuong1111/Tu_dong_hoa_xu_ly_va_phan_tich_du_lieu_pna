@@ -60,6 +60,7 @@ Mọi dữ liệu qua đường 1 đều phải kiểm tra lại ở backend. Fi
 | | Cao | Khóa tài khoản hoặc đổi mật khẩu thì mọi phiên bị đăng xuất | ✅ | `admin.e2e-spec.ts`, `auth.e2e-spec.ts` |
 | | Trung bình | Chính sách mật khẩu | ✅ 5.5 | 8 đến 128 ký tự, từ chối mật khẩu phổ biến và mật khẩu trùng email |
 | A08 Toàn vẹn | Trung bình | Cài thư viện theo lockfile, CI chạy lint, build và test | ✅ | `.github/workflows/ci.yml` |
+| | Trung bình | Sao lưu và khôi phục được CSDL | ✅ 5.9 | `backend/scripts/db.mjs`. Diễn tập ngày 31/12/2026: phá dữ liệu rồi khôi phục, các bảng giống hệt trước đó. File hỏng thì dữ liệu hiện tại giữ nguyên. Chưa có: sao lưu tự động hằng ngày (7.1) và sao lưu file tải lên |
 | A09 Nhật ký | Trung bình | Ghi đăng nhập, khóa tạm, bị từ chối, thao tác của admin | ✅ | `auth.e2e-spec.ts`, `admin.e2e-spec.ts` |
 | | Trung bình | Ghi xử lý file, xóa file, gửi báo lỗi | ⬜ | Phụ trách B gọi `AuditService` |
 | A10 SSRF | Thấp | Backend không tải URL do user nhập | ✅ | Không có API nào nhận URL |
