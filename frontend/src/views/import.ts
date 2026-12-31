@@ -1,6 +1,7 @@
 import { api } from '../api';
 import type { StandardColumn, UploadedFile } from '../api/types';
 import { COLUMN_LABELS, missingColumns, STANDARD_COLUMNS } from '../columns';
+import { finishedJob, resetJob, setJobFiles } from '../jobs';
 import { $, $$, errorMessage, esc, formatNumber, toast } from '../lib/dom';
 import { show } from '../shell';
 
@@ -13,6 +14,8 @@ let files: UploadedFile[] = [];
 let selected = 0;
 /** Bumped on logout, so an upload still in flight cannot land in the next user's session. */
 let session = 0;
+/** Batches still uploading. The next step waits for them, or it would process only part of the files. */
+let uploading = 0;
 
 const labels = (columns: StandardColumn[]): string =>
   columns.map((column) => COLUMN_LABELS[column]).join(', ');
@@ -23,6 +26,8 @@ async function addFiles(list: File[]): Promise<void> {
   if (accepted.length < list.length) {
     toast(`Bỏ qua ${list.length - accepted.length} file không phải CSV/Excel`);
   }
+  uploading++;
+  render();
   for (const file of accepted) {
     $('#fileSum').textContent = `Đang đọc ${file.name}…`;
     try {
@@ -43,6 +48,7 @@ async function addFiles(list: File[]): Promise<void> {
       toast(`Không đọc được ${file.name}: ${errorMessage(error)}`);
     }
   }
+  uploading--;
   render();
 }
 
@@ -118,7 +124,10 @@ function renderList(): void {
   });
   $$<HTMLInputElement>('#flist [data-b]').forEach((field) => {
     field.onclick = (e) => e.stopPropagation();
-    field.oninput = () => (files[Number(field.dataset.b)].branch = field.value);
+    field.oninput = () => {
+      files[Number(field.dataset.b)].branch = field.value;
+      syncJob();
+    };
   });
   $$('#flist [data-del]').forEach((button) => {
     button.onclick = (e) => {
@@ -172,26 +181,51 @@ function renderPreview(): void {
   });
 }
 
+/** Any change to the files, branches or mappings means the data has to be processed again. */
+function syncJob(): void {
+  setJobFiles(
+    files.map(({ id, branch, columnMap }) => ({
+      fileId: id,
+      branch: branch.trim() || 'Không rõ',
+      columnMap,
+    })),
+  );
+  renderSideSummary();
+}
+
+export function renderSideSummary(): void {
+  const total = files.reduce((sum, file) => sum + file.rows, 0);
+  const job = finishedJob();
+  const clean = job ? ` · <b>${formatNumber(job.cleanRows)}</b> sạch` : '';
+  $('#sideFiles').innerHTML = files.length ? `<b>${files.length}</b> file đã nhập` : 'Chưa có file';
+  $('#sideRows').innerHTML = files.length ? `<b>${formatNumber(total)}</b> dòng thô${clean}` : '';
+}
+
+export const importedFileNames = (): string[] => files.map((file) => file.name);
+
 function render(): void {
   renderList();
   renderPreview();
+  syncJob();
   const total = files.reduce((sum, file) => sum + file.rows, 0);
   const ready =
+    !uploading &&
     files.length > 0 &&
     files.every((f) => f.rows > 0 && !missingColumns(f.columnMap).length);
   $('#fileSum').textContent = files.length
     ? `${files.length} file · ${formatNumber(total)} dòng`
     : '';
-  $('#sideFiles').innerHTML = files.length ? `<b>${files.length}</b> file đã nhập` : 'Chưa có file';
-  $('#sideRows').innerHTML = files.length ? `<b>${formatNumber(total)}</b> dòng thô` : '';
   $<HTMLButtonElement>('#toClean').disabled = !ready;
+  $<HTMLButtonElement>('#exportBtn').disabled = !ready;
   $$<HTMLButtonElement>('.st[data-v="2"], .st[data-v="3"]').forEach((el) => (el.disabled = !ready));
 }
 
 export function clearImport(): void {
   session++;
+  uploading = 0;
   files = [];
   selected = 0;
+  resetJob();
   render();
 }
 

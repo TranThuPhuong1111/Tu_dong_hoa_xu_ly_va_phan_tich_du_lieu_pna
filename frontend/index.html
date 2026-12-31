@@ -53,6 +53,7 @@
   <div class="fld"><label for="rgPass">Mật khẩu (tối thiểu 6 ký tự)</label><input id="rgPass" type="password" autocomplete="new-password"></div>
   <div class="err" id="rgErr" role="alert" style="color:var(--bad);font-size:12px;margin-top:8px"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="btn" type="button" data-close>Hủy</button><button class="btn pri" id="rgSend">Đăng ký</button></div></form></div>
+<div class="modal" id="mJob" role="dialog" aria-modal="true" aria-labelledby="jobTitle"><div class="box" style="max-width:520px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:18px" id="jobTitle">Chi tiết</h3><button class="x" data-close aria-label="Đóng">✕</button></div><div id="jobBody" style="margin-top:12px"></div></div></div>
 <div class="modal" id="mReset" role="dialog" aria-modal="true" aria-label="Đặt lại mật khẩu"><form class="box" novalidate><h3 style="font-size:18px">Đặt lại mật khẩu</h3><div class="muted" style="font-size:13px;margin-top:4px">Nhập mật khẩu mới cho tài khoản của bạn.</div>
   <div class="fld"><label for="rsPass">Mật khẩu mới (tối thiểu 6 ký tự)</label><input id="rsPass" type="password" autocomplete="new-password"></div>
   <div class="fld"><label for="rsPass2">Nhập lại mật khẩu mới</label><input id="rsPass2" type="password" autocomplete="new-password"></div>
@@ -85,7 +86,7 @@
     </nav>
   </div>
   <div class="sp"></div>
-  <div class="info" id="sideInfo"><span id="sideFiles">Chưa có file</span><span id="sideRows"></span><span style="display:flex;gap:6px;align-items:center"><span class="dot"></span>File chỉ đọc tạm trong trình duyệt</span></div>
+  <div class="info" id="sideInfo"><span id="sideFiles">Chưa có file</span><span id="sideRows"></span><span id="mockNote" style="display:flex;gap:6px;align-items:center"><span class="dot"></span>Dữ liệu giả (mock)</span></div>
   <div class="acct"><div class="av" id="acAv">?</div><div style="min-width:0"><div class="nm" id="acName"></div><div class="rl" id="acMail"></div></div><button class="x" id="logout" title="Đăng xuất" aria-label="Đăng xuất"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
 </aside>
 <div class="shell">
@@ -122,10 +123,98 @@
   </div>
 </section>
 
+<section class="view" id="v2">
+  <div class="head">
+    <div><h2>Làm sạch &amp; chuẩn hóa</h2><div class="muted">Các luật được áp tự động. Bật hoặc tắt một luật thì kết quả cập nhật ngay.</div></div>
+    <button class="btn pri" id="toAnalyze">Xem phân tích →</button>
+  </div>
+  <div class="g g-12">
+    <div class="card" style="align-self:start">
+      <div class="ch"><h3>Luật làm sạch</h3><span class="tag n" id="ruleCount"></span></div>
+      <div id="rules"></div>
+    </div>
+    <div class="g" style="align-content:start">
+      <div class="card pad">
+        <div class="funnel">
+          <div><div class="muted" style="font-size:12px">Dòng thô</div><div class="big num" id="fRaw">0</div></div>
+          <div class="arrow">→</div>
+          <div><div class="muted" style="font-size:12px">Bị loại</div><div class="big num" style="color:var(--bad)" id="fDrop">0</div></div>
+          <div class="arrow">→</div>
+          <div><div class="muted" style="font-size:12px">Dòng sạch</div><div class="big num" style="color:var(--good)" id="fClean">0</div></div>
+          <div style="flex:1;min-width:180px"><div class="muted" style="font-size:12px" id="fPct"></div><div class="meter"><div id="fBar"></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><h3>Ví dụ giá trị đã sửa</h3></div>
+        <div class="tbl-wrap" style="max-height:230px"><table class="diff"><thead><tr><th>Cột</th><th>Trước</th><th>Sau</th><th>File</th></tr></thead><tbody id="diffs"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="ch"><h3>Dữ liệu sạch</h3><input class="search" id="q" aria-label="Tìm trong dữ liệu sạch" placeholder="Tìm mã đơn, sản phẩm…"></div>
+        <div class="tbl-wrap"><table id="cleanTbl"></table></div>
+        <div class="faint" style="font-size:12px;padding:8px 18px" id="cleanNote"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v3">
+  <div class="head">
+    <div><h2>Phân tích</h2><div class="muted" id="anaSub"></div></div>
+    <div class="filters" id="filters"></div>
+  </div>
+  <div class="g g-4" id="kpis"></div>
+  <div class="g g-21" style="margin-top:16px">
+    <div class="card"><div class="ch"><h3>Doanh thu theo tháng</h3></div><div class="legend" id="lgLine"></div><div class="chart" id="cLine"></div></div>
+    <div class="card"><div class="ch"><h3>Nhận định tự động</h3></div><ul class="ins" id="ins"></ul></div>
+  </div>
+  <div class="g g-2" style="margin-top:16px">
+    <div class="card"><div class="ch"><h3>Doanh thu theo danh mục</h3></div><div class="chart" id="cCat"></div></div>
+    <div class="card"><div class="ch"><h3>Top sản phẩm</h3></div><div class="chart" id="cTop"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="ch"><h3>Cơ cấu kênh bán theo chi nhánh</h3></div><div class="legend" id="lgCh"></div><div class="chart" id="cCh"></div></div>
+</section>
+
+<section class="view" id="vh">
+  <div class="head"><div><h2>Lịch sử xử lý</h2><div class="muted">Các lần bạn đã xử lý dữ liệu. Tải lại báo cáo hoặc xóa khi không cần nữa.</div></div>
+    <div class="toolbar"><input id="hq" aria-label="Tìm tên file" placeholder="Tìm tên file…"></div></div>
+  <div class="card"><div class="tbl-wrap" style="max-height:none"><table id="histTbl"></table></div></div>
+  <div class="faint" style="font-size:12px;margin-top:10px">File được lưu 30 ngày rồi tự xóa (để ở cấu hình hệ thống).</div>
+</section>
+
+<section class="view" id="vs">
+  <div class="head"><div><h2>Báo lỗi &amp; hỗ trợ</h2><div class="muted">Gặp lỗi khi dùng web? Gửi cho quản trị viên, phản hồi sẽ hiện ngay tại đây.</div></div></div>
+  <div class="g g-12">
+    <form class="card pad" id="tkForm" novalidate style="align-self:start">
+      <h3>Gửi báo lỗi mới</h3>
+      <div class="fld"><label for="tkType">Loại lỗi</label><select id="tkType"><option value="file">Lỗi đọc / xử lý file</option><option value="export">Lỗi xuất báo cáo</option><option value="ui">Lỗi giao diện</option><option value="suggestion">Góp ý tính năng</option><option value="other">Khác</option></select></div>
+      <div class="fld" id="fTkTitle"><label for="tkTitle">Tiêu đề</label><input id="tkTitle" maxlength="120"><span class="err">Vui lòng nhập tiêu đề.</span></div>
+      <div class="fld" id="fTkBody"><label for="tkBody">Mô tả chi tiết</label><textarea id="tkBody" rows="5" placeholder="Bạn đang làm gì thì gặp lỗi? Kết quả mong đợi là gì?"></textarea><span class="err">Vui lòng mô tả lỗi.</span></div>
+      <div class="fld"><label for="tkImg">Ảnh chụp màn hình (không bắt buộc)</label><input id="tkImg" type="file" accept="image/png,image/jpeg,image/webp"></div>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px"><input type="checkbox" id="tkCtx" checked style="margin-top:3px"><span>Đính kèm thông tin kỹ thuật: bước đang làm, tên file, trình duyệt.<br><span class="faint">Không gửi nội dung dữ liệu của bạn.</span></span></label>
+      <button class="btn pri block" style="margin-top:16px" type="submit">Gửi báo lỗi</button>
+    </form>
+    <div class="card"><div class="ch"><h3>Báo lỗi của tôi</h3><span class="muted" id="myTkCount" style="font-size:13px"></span></div><div id="myTickets"></div></div>
+  </div>
+</section>
+
 <!-- Tạm thời cho các màn hình chưa làm -->
 <section class="view on" id="vsoon"><div class="card"><div class="empty">Màn hình này đang được xây dựng.</div></div></section>
 </main>
 </div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Xuất báo cáo">
+  <div class="ch"><h3>Xuất báo cáo</h3><button class="x" id="closeDr" aria-label="Đóng"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+  <div class="body">
+    <div class="lbl">Bảng dữ liệu</div><div class="fmts" id="fmtData"></div>
+    <div class="lbl">Báo cáo</div><div class="fmts" id="fmtRep"></div>
+    <div class="lbl">Biểu đồ</div><div class="fmts" id="fmtImg"></div>
+    <div class="lbl" style="margin-top:4px">Tùy chọn</div>
+    <div class="row"><span>Dữ liệu</span><select id="oScope"><option value="filtered">Theo bộ lọc hiện tại</option><option value="all">Toàn bộ dữ liệu sạch</option></select></div>
+    <div class="row"><span>CSV</span><span><select id="oSep"><option value=",">dấu ,</option><option value=";">dấu ;</option></select> <select id="oBom"><option value="1">UTF-8 BOM</option><option value="0">UTF-8</option></select></span></div>
+    <div class="row" style="border:0"><span>Tên file</span><input type="text" id="oName" value="bao_cao_doanh_thu" size="18"></div>
+  </div>
+  <div class="foot"><span class="muted" id="selCount" style="font-size:13px"></span><button class="btn pri" id="doExport"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Tải xuống</button></div>
+</aside>
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
