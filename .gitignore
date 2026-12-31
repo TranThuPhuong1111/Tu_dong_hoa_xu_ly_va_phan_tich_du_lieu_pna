@@ -229,3 +229,4 @@ dist/
 
 # File người dùng tải lên
 /storage/
+!/frontend/src/lib/

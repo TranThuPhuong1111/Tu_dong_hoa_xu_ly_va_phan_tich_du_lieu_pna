@@ -1,7 +1,5 @@
-const status = document.querySelector<HTMLElement>('#apiStatus')!;
+import { initShell } from './shell';
+import { initAuth } from './views/auth';
 
-const ok = await fetch('/api/health')
-  .then((res) => res.ok)
-  .catch(() => false);
-status.textContent = ok ? 'đã kết nối' : 'chưa kết nối';
-status.className = `tag ${ok ? 'ok' : 'bad'}`;
+initShell();
+void initAuth(() => {});

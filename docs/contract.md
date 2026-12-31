@@ -18,7 +18,7 @@
 | 409 | Job chưa xử lý xong |
 | 413 / 415 | File quá lớn / sai loại |
 
-## 2. Xác thực dùng chung (Phụ trách A cung cấp ở Pha 2)
+## 2. Xác thực dùng chung (Phụ trách A cung cấp cùng task 1.5)
 
 Thay cho `get_current_user()` và `require_admin()` trong prompt gốc:
 
@@ -188,9 +188,15 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 | API | Ghi chú |
 |---|---|
 | `GET /health` | Đã có |
-| `POST /auth/register`, `/auth/login`, `/auth/logout`, `GET /auth/me` | Pha 2 |
-| `GET /auth/google`, `/auth/google/callback` | Pha 3 |
-| `POST /auth/forgot-password`, `/auth/reset-password` | Pha 3 |
+| `POST /auth/register` | `{ name, email, password }` → `201` User và đăng nhập luôn. `409` nếu trùng email |
+| `POST /auth/login` | `{ identifier, password, remember }` → User. `401` sai thông tin, `403` tài khoản bị khóa |
+| `POST /auth/logout` | `204` |
+| `GET /auth/me` | User, `401` nếu chưa đăng nhập |
+| `GET /auth/google`, `/auth/google/callback` | Chuyển hướng trình duyệt |
+| `POST /auth/forgot-password` | `{ email }` → luôn `204`, không để lộ email có tồn tại hay không |
+| `POST /auth/reset-password` | `{ token, password }` → `204`. `400` nếu link đã dùng hoặc quá 15 phút. Link có dạng `/?reset=<token>` |
 | `GET /admin/stats`, `GET /admin/users`, `PATCH /admin/users/{id}`, `GET /admin/files`, `GET /admin/tickets`, `PATCH /admin/tickets/{id}`, `GET /admin/audit-logs` | Pha 4 |
+
+User là `{ "id": "…", "email": "lan@demo.vn", "name": "Nguyễn Thị Lan", "role": "user" }`.
 
 Khi admin trả lời, `PATCH /admin/tickets/{id}` thêm một dòng vào `ticket_messages`, đặt `has_unread_reply = true` và cập nhật `updated_at`.
