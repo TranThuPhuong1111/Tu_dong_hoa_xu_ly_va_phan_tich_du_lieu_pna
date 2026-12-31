@@ -2,7 +2,7 @@
 
 Web app nhận file CSV/Excel, tự làm sạch, phân tích và xuất báo cáo. Có hai vai trò: User và Admin.
 
-Tài liệu: [kiến trúc](docs/architecture.md) · [CSDL](docs/database.md) · [hợp đồng API](docs/contract.md)
+Tài liệu: [kiến trúc](docs/architecture.md) · [CSDL](docs/database.md) · [hợp đồng API](docs/contract.md) · [bảo mật](docs/security.md)
 
 ## Chạy trên máy (Windows, PowerShell)
 
