@@ -4,7 +4,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 
-const PASSWORD = 'matkhau1';
+const PASSWORD = 'lan-hoa-sen';
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 describe('admin', () => {

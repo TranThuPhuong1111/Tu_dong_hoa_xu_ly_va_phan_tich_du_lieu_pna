@@ -5,6 +5,10 @@ import { resolve } from 'node:path';
 const envFile = resolve(import.meta.dirname, '../../../.env');
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
+/** Anything else, a missing or mistyped NODE_ENV included, is treated as production. */
+export const isDevelopment = (): boolean =>
+  process.env.NODE_ENV === 'development';
+
 export function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {

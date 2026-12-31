@@ -13,7 +13,7 @@
 |---|---|
 | 400 | Dữ liệu gửi lên sai |
 | 401 | Chưa đăng nhập hoặc phiên hết hạn |
-| 403 | Sai vai trò |
+| 403 | Sai vai trò, hoặc yêu cầu thay đổi dữ liệu được gửi từ một trang web khác |
 | 404 | Không tồn tại **hoặc thuộc về người khác** (không để lộ là có tồn tại) |
 | 409 | Job chưa xử lý xong |
 | 413 / 415 | File quá lớn / sai loại |
@@ -197,13 +197,13 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 | API | Ghi chú |
 |---|---|
 | `GET /health` | Đã có |
-| `POST /auth/register` | `{ name, email, password }` → `201` User và đăng nhập luôn. `409` nếu trùng email |
+| `POST /auth/register` | `{ name, email, password }` → `201` User và đăng nhập luôn. `409` nếu trùng email, `400` nếu mật khẩu quá dễ đoán |
 | `POST /auth/login` | `{ identifier, password, remember }` → User. `401` sai thông tin, `403` tài khoản bị admin khóa, `429` khi cùng một địa chỉ IP nhập sai 5 lần liên tiếp cho cùng một tài khoản: chờ 15 phút, kể cả khi lần sau nhập đúng. Người dùng ở IP khác không bị ảnh hưởng. Email không tồn tại cũng bị giới hạn y như vậy |
 | `POST /auth/logout` | `204` |
 | `GET /auth/me` | User, `401` nếu chưa đăng nhập |
 | `GET /auth/google`, `/auth/google/callback` | Chuyển hướng trình duyệt |
 | `POST /auth/forgot-password` | `{ email }` → `204` dù email có tồn tại hay không, `400` nếu sai định dạng. Email gửi ngầm, mỗi tài khoản tối đa một link mỗi phút, tài khoản bị khóa không nhận link |
-| `POST /auth/reset-password` | `{ token, password }` → `204`. `400` nếu link đã dùng hoặc quá 15 phút. Đổi xong thì mọi phiên và link cũ của tài khoản hết hiệu lực, khóa tạm được gỡ. Link có dạng `/?reset=<token>` |
+| `POST /auth/reset-password` | `{ token, password }` → `204`. `400` nếu link đã dùng hoặc quá 15 phút, hoặc mật khẩu quá dễ đoán (link vẫn dùng lại được). Đổi xong thì mọi phiên và link cũ của tài khoản hết hiệu lực, khóa tạm được gỡ. Link có dạng `/?reset=<token>` |
 
 User là `{ "id": "…", "email": "lan@demo.vn", "name": "Nguyễn Thị Lan", "role": "user" }`.
 

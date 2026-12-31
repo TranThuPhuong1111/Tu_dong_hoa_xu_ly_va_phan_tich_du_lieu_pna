@@ -38,7 +38,7 @@ Mọi dữ liệu qua đường 1 đều phải kiểm tra lại ở backend. Fi
 | | Cao | User gọi `/admin/*` nhận 403 và bị ghi nhật ký (TC-07) | ✅ | `auth.e2e-spec.ts`, `admin.e2e-spec.ts` |
 | | Cao | API admin chỉ trả metadata file (TC-20) | ✅ | `admin.e2e-spec.ts` |
 | | Cao | User A không đọc được file, job, báo lỗi của user B (TC-13) | ⬜ 5.6 | Chờ API của Phụ trách B |
-| | Cao | Trang khác không gửi được yêu cầu thay người dùng (CSRF) | 🟡 5.5 | `SameSite=Lax` chặn các API cần đăng nhập. Hở: `/auth/login` nhận dữ liệu form nên trang khác có thể đăng nhập trình duyệt của nạn nhân vào tài khoản của kẻ tấn công |
+| | Cao | Trang khác không gửi được yêu cầu thay người dùng (CSRF) | ✅ 5.5 | `SameOriginGuard` áp dụng cho mọi API, thêm vào `SameSite=Lax`. `auth.e2e-spec.ts`, đã thử bằng một trang giả trên trình duyệt |
 | A02 Mã hóa | Cao | Mật khẩu băm bằng argon2, token phiên và token đặt lại chỉ lưu hash | ✅ | `auth.e2e-spec.ts` |
 | | Cao | HTTPS và HSTS trên máy chủ thật | ⬜ 5.7 | Làm cùng 7.1 |
 | | Cao | Không gửi mật khẩu SMTP qua kết nối không mã hóa | ✅ | Đã thử với máy chủ SMTP không có TLS |
@@ -54,9 +54,9 @@ Mọi dữ liệu qua đường 1 đều phải kiểm tra lại ở backend. Fi
 | | Trung bình | Không mở CORS | ✅ | Đã thử với Origin lạ, máy chủ không cho phép |
 | A06 Thư viện | Trung bình | Không có lỗ hổng đã biết ở thư viện chạy thật | ✅ | `npm audit --omit=dev`: 0 ở cả backend và frontend. Còn 2 lỗi mức trung bình trong công cụ build `@nestjs/cli` (5.8) |
 | A07 Xác thực | Cao | Không lộ email tồn tại khi đăng nhập hoặc quên mật khẩu | ✅ | `auth.e2e-spec.ts`. `/auth/register` vẫn báo email đã đăng ký, chấp nhận để người dùng hiểu lỗi |
-| | Cao | Cookie `HttpOnly`, `SameSite=Lax`, `Secure` khi production | ✅ | `session-cookie.ts` |
+| | Cao | Cookie `HttpOnly`, `SameSite=Lax`, `Secure` ở mọi nơi trừ máy dev | ✅ | `session-cookie.ts` |
 | | Cao | Khóa tài khoản hoặc đổi mật khẩu thì mọi phiên bị đăng xuất | ✅ | `admin.e2e-spec.ts`, `auth.e2e-spec.ts` |
-| | Trung bình | Chính sách mật khẩu | 🟡 5.5 | Hiện chỉ yêu cầu tối thiểu 6 ký tự |
+| | Trung bình | Chính sách mật khẩu | ✅ 5.5 | 6 đến 128 ký tự như giao diện đã duyệt, từ chối mật khẩu phổ biến và mật khẩu trùng email |
 | A08 Toàn vẹn | Trung bình | Cài thư viện theo lockfile, CI chạy lint, build và test | ✅ | `.github/workflows/ci.yml` |
 | A09 Nhật ký | Trung bình | Ghi đăng nhập, khóa tạm, bị từ chối, thao tác của admin | ✅ | `auth.e2e-spec.ts`, `admin.e2e-spec.ts` |
 | | Trung bình | Ghi xử lý file, xóa file, gửi báo lỗi | ⬜ | Phụ trách B gọi `AuditService` |
@@ -64,6 +64,6 @@ Mọi dữ liệu qua đường 1 đều phải kiểm tra lại ở backend. Fi
 
 ## Rủi ro còn lại đã biết
 
-- **Dò mật khẩu từ nhiều IP:** mỗi IP có 5 lần thử, nên kẻ có nhiều IP vẫn dò được chậm. Đây là cái giá của việc không cho người lạ khóa tài khoản người khác. Mật khẩu mạnh hơn (5.5) là cách giảm chính.
+- **Dò mật khẩu từ nhiều IP:** mỗi IP có 5 lần thử, nên kẻ có nhiều IP vẫn dò được chậm. Đây là cái giá của việc không cho người lạ khóa tài khoản người khác. Chặn mật khẩu phổ biến (5.5) làm việc này khó hơn.
 - **Dò một mật khẩu trên nhiều tài khoản:** một IP có thể thử mỗi tài khoản 5 lần. Cần thêm giới hạn tổng theo IP nếu mở ra Internet.
 - **`TRUST_PROXY` đặt sai:** backend tính nhầm IP nên khóa nhầm người. Phải kiểm tra lại khi dựng máy chủ (7.1).

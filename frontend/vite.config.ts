@@ -5,6 +5,7 @@ export default defineConfig({
   envDir: '..',
   server: {
     // Same origin as the API in dev too, so session cookies behave like production.
-    proxy: { '/api': 'http://localhost:3000' },
+    // Keeping the Host header lets the API see that a request comes from its own pages.
+    proxy: { '/api': { target: 'http://localhost:3000', changeOrigin: false } },
   },
 });

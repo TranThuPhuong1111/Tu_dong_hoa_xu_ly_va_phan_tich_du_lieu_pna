@@ -1,4 +1,5 @@
 import type { CookieOptions, Request, Response } from 'express';
+import { isDevelopment } from '../core/env.js';
 
 const COOKIE = 'sid';
 
@@ -6,7 +7,7 @@ const options = (): CookieOptions => ({
   httpOnly: true,
   // Lax keeps the cookie off POST, PATCH and DELETE requests coming from other sites.
   sameSite: 'lax',
-  secure: process.env.NODE_ENV === 'production',
+  secure: !isDevelopment(),
   path: '/',
 });
 

@@ -6,6 +6,7 @@ import { AuditService } from '../audit/audit.module.js';
 import { MailService } from '../core/mail.service.js';
 import type { ResetPasswordDto } from './dto.js';
 import { LoginAttemptsService } from './login-attempts.service.js';
+import { assertHardToGuess } from './password-policy.js';
 import { hashToken } from './sessions.service.js';
 
 const LINK_MINUTES = 15;
@@ -98,6 +99,8 @@ export class PasswordResetService {
         `UPDATE users SET password_hash = $2 WHERE id = $1 RETURNING email`,
         [id, await hash(password)],
       );
+      // Rolls everything back, so the link still works for another try.
+      assertHardToGuess(password, changed.email.toLowerCase());
       await tx.query(
         `UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL`,
         [id],
