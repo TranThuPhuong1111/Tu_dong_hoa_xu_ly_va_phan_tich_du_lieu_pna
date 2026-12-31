@@ -56,7 +56,9 @@ test('nhập file, làm sạch, phân tích rồi xuất báo cáo', async ({ pa
   );
   await page.click('#doExport');
   await expect(page.locator('#toast')).toContainText('Đã xuất 3 định dạng · 45 dòng');
-  await expect.poll(() => names.sort()).toEqual(['bao_cao_doanh_thu.html', 'bao_cao_doanh_thu.sql', 'bao_cao_doanh_thu.xlsx']);
+  await expect
+    .poll(() => names.sort())
+    .toEqual(['bao_cao_doanh_thu.html', 'bao_cao_doanh_thu.sql', 'bao_cao_doanh_thu.xlsx']);
   expect(stub.calls.find(({ path }) => path.endsWith('/exports'))?.body).toEqual({
     formats: ['sql'],
   });
@@ -73,6 +75,19 @@ test('in PDF mở báo cáo trong cửa sổ mới', async ({ page }) => {
   const popup = page.waitForEvent('popup');
   await page.click('#doExport');
   await expect((await popup).locator('svg')).toHaveCount(4);
+});
+
+test('bỏ qua file có macro, báo rõ khi máy chủ từ chối file', async ({ page }) => {
+  const pick = (name: string) =>
+    page.setInputFiles('#fileIn', { name, mimeType: 'text/csv', buffer: Buffer.from('a') });
+  await pick('bao_cao.xlsm');
+  await expect(page.locator('#toast')).toHaveText('Bỏ qua 1 file không phải .csv, .xlsx, .xls');
+  expect(stub.calls.some(({ path }) => path === '/files')).toBe(false);
+
+  stub.failure = { status: 413, message: 'File vượt quá 20 MB.' };
+  await pick('ban_hang.csv');
+  await expect(page.locator('#toast')).toContainText('ban_hang.csv: File vượt quá 20 MB.');
+  await expect(page.locator('.fi')).toHaveCount(0);
 });
 
 test('thiếu cột bắt buộc thì không sang bước 2 được', async ({ page }) => {
