@@ -18,11 +18,13 @@
 | 409 | Job chưa xử lý xong |
 | 413 / 415 | File quá lớn / sai loại |
 
-## 2. Xác thực dùng chung (Phụ trách A cung cấp cùng task 1.5)
+## 2. Xác thực dùng chung (đã có, task 1.5)
 
 Thay cho `get_current_user()` và `require_admin()` trong prompt gốc:
 
 ```ts
+import { CurrentUser, Roles, type AuthUser } from '../auth/decorators.js';
+
 @Controller('jobs')            // mặc định MỌI route đều cần đăng nhập, trừ route có @Public()
 export class JobsController {
   @Get(':id')
@@ -36,7 +38,8 @@ export class JobsController {
 
 - Mọi truy vấn của Phụ trách B phải lọc theo `owner_id = user.id`, kể cả với admin.
 - Chống CSRF được bật chung cho cả ứng dụng, Phụ trách B không phải làm gì thêm.
-- Ghi nhật ký bằng `AuditService.log(user.id, action, { targetType, targetId, targetLabel })` cho: xử lý file, xóa lịch sử, gửi báo lỗi.
+- Ghi nhật ký bằng `AuditService.log(user.id, action, { targetType, targetId, targetLabel })` cho: xử lý file (`job_create`), xóa lịch sử (`job_delete`), gửi báo lỗi (`ticket_create`). `AuditService` nằm ở `../audit/audit.module.js`, inject thẳng, không cần import module.
+- Body của request khai báo bằng class DTO với `class-validator`, `message` viết tiếng Việt. Trường không khai báo bị bỏ.
 
 ## 3. CSDL
 

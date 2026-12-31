@@ -36,3 +36,4 @@ Các giá trị cố định và nhãn trên giao diện:
 | `jobs.status` | `queued` → Đang chờ, `running` → Đang xử lý, `done` → Hoàn tất, `error` → Lỗi |
 | `tickets.status` | `new` → Mới, `in_progress` → Đang xử lý, `resolved` → Đã giải quyết |
 | `tickets.type` | `file` → Lỗi đọc / xử lý file, `export` → Lỗi xuất báo cáo, `ui` → Lỗi giao diện, `suggestion` → Góp ý tính năng, `other` → Khác |
+| `audit_logs.action` | `register` → Đăng ký tài khoản, `login` → Đăng nhập, `logout` → Đăng xuất, `access_denied` → Bị từ chối truy cập, `job_create` → Xử lý file, `job_delete` → Xóa lịch sử, `ticket_create` → Gửi báo lỗi |
