@@ -20,3 +20,10 @@ flowchart LR
 
 - Khi dev, Vite chuyển tiếp `/api` sang NestJS. Khi demo, NestJS phục vụ luôn bản build của frontend, nên trình duyệt chỉ thấy một địa chỉ và không cần CORS.
 - Pipeline không tự kiểm tra quyền. NestJS kiểm tra chủ sở hữu rồi mới gọi.
+
+## Các điểm giao diện khác bản HTML
+
+- Bỏ "Luồng hoạt động" (menu, màn hình, sơ đồ). Thay tên DataFlow bằng "Tự động hóa xử lý và phân tích dữ liệu".
+- Bỏ các câu nói dữ liệu chỉ xử lý trên máy người dùng, vì file được gửi lên server.
+- Admin không thấy doanh thu của user, có thêm cột dung lượng.
+- Thêm màn Đặt lại mật khẩu, nút đổi vai trò, ô đính kèm ảnh báo lỗi.
