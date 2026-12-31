@@ -131,8 +131,11 @@ export class TicketsService {
        WHERE id = $1 AND (owner_id = $2 OR $3) AND attachment_key IS NOT NULL`,
       [id, user.id, user.role === 'admin'],
     );
-    if (!ticket) throw new NotFoundException('Không tìm thấy ảnh.');
-    const content = await this.storage.read(ticket.attachment_key);
+    // The image itself may be missing after restoring a database backup.
+    const content =
+      ticket &&
+      (await this.storage.read(ticket.attachment_key).catch(() => null));
+    if (!content) throw new NotFoundException('Không tìm thấy ảnh.');
     return { content, type: imageType(content) ?? 'application/octet-stream' };
   }
 }
