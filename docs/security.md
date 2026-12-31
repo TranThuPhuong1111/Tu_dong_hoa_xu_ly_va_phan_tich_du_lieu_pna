@@ -53,7 +53,8 @@ Mọi dữ liệu qua đường 1 đều phải kiểm tra lại ở backend. Fi
 | | Trung bình | Header CSP, HSTS, `nosniff`, chặn nhúng iframe, bỏ `X-Powered-By` | ✅ 5.7 | `security.e2e-spec.ts`. Đã chạy các màn User và Admin với bản build kèm CSP, không có vi phạm. CSP vẫn cho phép style nội tuyến vì bản HTML đã duyệt dùng nhiều |
 | | Trung bình | Không mở CORS | ✅ 5.7 | `security.e2e-spec.ts` |
 | | Cao | Bí mật chỉ nằm trong `.env` | ✅ 5.7 | `.env` bị Git bỏ qua và chưa từng được commit. Lịch sử commit được quét trước mỗi lần push |
-| A06 Thư viện | Trung bình | Không có lỗ hổng đã biết ở thư viện chạy thật | ✅ | `npm audit --omit=dev`: 0 ở cả backend và frontend. Còn 2 lỗi mức trung bình trong công cụ build `@nestjs/cli` (5.8) |
+| A06 Thư viện | Trung bình | Thư viện npm không có lỗ hổng đã biết | ✅ 5.8 | `npm audit` ngày 31/12/2026: 0 ở cả backend và frontend, tính cả công cụ build. `overrides` trong `backend/package.json` giữ `minimatch` ở bản đã vá, bỏ được khi `@nestjs/cli` tự dùng bản đó |
+| | Trung bình | Thư viện Python của pipeline không có lỗ hổng đã biết | ⬜ 5.8 | Chạy `pip-audit` khi Phụ trách B đưa pipeline vào repo |
 | A07 Xác thực | Cao | Không lộ email tồn tại khi đăng nhập hoặc quên mật khẩu | ✅ | `auth.e2e-spec.ts`. `/auth/register` vẫn báo email đã đăng ký, chấp nhận để người dùng hiểu lỗi |
 | | Cao | Cookie `HttpOnly`, `SameSite=Lax`, `Secure` ở mọi nơi trừ máy dev | ✅ | `session-cookie.ts` |
 | | Cao | Khóa tài khoản hoặc đổi mật khẩu thì mọi phiên bị đăng xuất | ✅ | `admin.e2e-spec.ts`, `auth.e2e-spec.ts` |
