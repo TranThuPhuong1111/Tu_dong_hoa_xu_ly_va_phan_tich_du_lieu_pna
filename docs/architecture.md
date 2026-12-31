@@ -31,4 +31,5 @@ flowchart LR
 - Xuất "Toàn bộ dữ liệu sạch": số liệu tổng hợp trong báo cáo vẫn bỏ dòng ngoại lai (bản HTML tính cả các dòng đó).
 - Admin không thấy doanh thu của user, có thêm cột dung lượng. Đổi vai trò phải xác nhận, admin không tự đổi vai trò của mình.
 - Mật khẩu tối thiểu 8 ký tự, bản HTML ghi 6.
+- Không nhận file `.xlsm` vì có thể chứa macro. Thông báo bỏ qua file ghi rõ các đuôi được nhận.
 - Thêm màn Đặt lại mật khẩu, nút đổi vai trò, ô đính kèm ảnh báo lỗi.

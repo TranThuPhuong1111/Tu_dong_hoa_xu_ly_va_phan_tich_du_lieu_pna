@@ -150,7 +150,7 @@ async function readExcel(buffer: ArrayBuffer): Promise<Table> {
 
 export const mockFiles: Pick<Api, 'uploadFile' | 'deleteFile'> = {
   async uploadFile(file) {
-    const isExcel = /\.(xlsx|xls|xlsm)$/i.test(file.name);
+    const isExcel = /\.(xlsx|xls)$/i.test(file.name);
     if (!isExcel && !/\.(csv|txt)$/i.test(file.name)) {
       throw new ApiError(415, 'không phải file CSV/Excel');
     }

@@ -5,7 +5,7 @@ import { finishedJob, resetJob, setJobFiles } from '../jobs';
 import { $, $$, errorMessage, esc, formatNumber, toast } from '../lib/dom';
 import { show } from '../shell';
 
-const ACCEPTED = /\.(csv|txt|xlsx|xls|xlsm)$/i;
+const ACCEPTED = /\.(csv|txt|xlsx|xls)$/i;
 const SAMPLES = ['ban_hang_HaNoi_2026.csv', 'Sales_HCM_2026.xlsx', 'DaNang_sales.xlsx'];
 const DELETE_ICON =
   '<svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
@@ -24,7 +24,7 @@ async function addFiles(list: File[]): Promise<void> {
   const current = session;
   const accepted = list.filter((file) => ACCEPTED.test(file.name));
   if (accepted.length < list.length) {
-    toast(`Bỏ qua ${list.length - accepted.length} file không phải CSV/Excel`);
+    toast(`Bỏ qua ${list.length - accepted.length} file không phải .csv, .xlsx, .xls`);
   }
   uploading++;
   render();

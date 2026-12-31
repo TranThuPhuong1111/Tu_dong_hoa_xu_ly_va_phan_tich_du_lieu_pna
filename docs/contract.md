@@ -7,7 +7,7 @@
 - Dấu ➕: API màn hình cần nhưng kế hoạch chưa có. Dấu ✅: hai bên đã chốt ngày 31/12/2026.
 - Mọi đường dẫn có tiền tố `/api`. JSON dùng `camelCase`. Thời gian là ISO 8601 UTC. Tiền là số nguyên VND. Id là UUID.
 - Lỗi theo dạng mặc định của NestJS, `message` là câu tiếng Việt hiển thị thẳng cho người dùng:
-  `{ "statusCode": 400, "message": "File vượt quá dung lượng cho phép.", "error": "Bad Request" }`
+  `{ "statusCode": 413, "message": "File vượt quá 20 MB.", "error": "Payload Too Large" }`
 
 | Mã | Khi nào |
 |---|---|
@@ -72,6 +72,22 @@ Admin **không** đọc `jobs.summary_json`, `job_files.column_map`, `files.stor
 
 - `kind`: `csv` hoặc `xls`. `preview`: tối đa 12 dòng, giá trị thô dạng chuỗi.
 - `columnMap`: tên cột chuẩn → vị trí cột trong `header`. Bắt buộc có `order_id`, `date`, `product`, `quantity`, `unit_price`.
+
+Kiểm tra file tải lên (task 5.2, TC-11, TC-12). Từ chối thì không lưu file:
+
+| Trường hợp | Mã | `message` |
+|---|---|---|
+| Lớn hơn 20 MB (20 × 1024 × 1024 byte) | 413 | File vượt quá 20 MB. |
+| `.xlsx` có tổng dung lượng sau giải nén trên 200 MB (zip bomb) | 413 | File quá lớn sau khi giải nén. |
+| Đuôi khác `.csv`, `.txt`, `.xlsx`, `.xls`, kể cả `.xlsm` | 415 | Chỉ nhận file .csv, .txt, .xlsx, .xls. |
+| Có macro | 415 | File có macro. Hãy lưu lại dạng .xlsx rồi tải lên. |
+| Nội dung không khớp với đuôi file | 415 | Nội dung file không đúng định dạng {đuôi}. |
+
+- NestJS chặn quá 20 MB ngay trong lúc nhận file, không đợi nhận xong. Các mục còn lại kiểm tra trước khi mở file bằng pandas hoặc openpyxl.
+- Không dựa vào MIME do trình duyệt gửi: MIME giả được, và Windows thường gửi `.csv` là `application/vnd.ms-excel`. Xem nội dung thật:
+  - `.xlsx`: là file ZIP có `xl/workbook.xml`. Có macro khi trong ZIP có tên chứa `vbaProject` hoặc thư mục `xl/macrosheets/`, không phân biệt hoa thường.
+  - `.xls`: bắt đầu bằng byte `D0 CF 11 E0 A1 B1 1A E1`. Có macro khi chứa chuỗi `_VBA_PROJECT` mã hóa UTF-16LE.
+  - `.csv`, `.txt`: không có byte `00`, trừ file UTF-16 (bắt đầu bằng `FF FE` hoặc `FE FF`).
 
 ➕ `DELETE /files/{id}` → `204`
 
@@ -159,7 +175,17 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 - ✅ Số liệu tổng hợp (chỉ số, biểu đồ, nhận định) luôn bỏ dòng ngoại lai, kể cả khi `scope=all`. Tắt luật `outlier` thì không dòng nào bị gắn cờ, nên không có gì để bỏ.
 - Bảng dữ liệu theo bản HTML: `filtered` không có dòng ngoại lai, `all` giữ các dòng đó và gắn cờ `outlier`.
 - ➕ `POST /jobs/{id}/exports` với `{ "formats": ["pdf", "sql"] }` → `204`, ghi thêm vào `exported_formats`. Các định dạng tải qua `GET …/export` thì server tự ghi.
-- Ô bắt đầu bằng `=`, `+`, `-`, `@` phải được vô hiệu hóa trong CSV và Excel (task 5.3, TC-16). Phụ trách A cung cấp quy tắc, hai bên cùng áp dụng.
+
+Chống Formula Injection (task 5.3, TC-16). Chỉ xử lý lúc xuất, dữ liệu trong CSDL giữ nguyên:
+
+| Định dạng | Quy tắc |
+|---|---|
+| CSV | Ô chữ và tên cột bắt đầu bằng `=`, `+`, `-`, `@`, tab hoặc xuống dòng (bỏ qua dấu cách ở đầu) thì thêm `'` phía trước. Ô số giữ nguyên, `-1` vẫn là số |
+| Excel | Ghi ô ở dạng chữ, không thêm `'`. pandas mặc định biến ô bắt đầu bằng `=` thành công thức: với xlsxwriter đặt `strings_to_formulas` và `strings_to_urls` là `False`, với openpyxl đổi `cell.data_type` từ `f` sang `s` |
+| PowerPoint | Biểu đồ của `python-pptx` có một file Excel ẩn bên trong: áp dụng quy tắc CSV cho tên sản phẩm, danh mục, chi nhánh, kênh trước khi vẽ |
+| ZIP | File bên trong theo quy tắc của định dạng đó |
+| HTML | Escape HTML |
+| JSON, Parquet | Giữ nguyên |
 
 ### Lịch sử
 
