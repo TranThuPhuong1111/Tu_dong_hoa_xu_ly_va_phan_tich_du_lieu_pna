@@ -1,4 +1,6 @@
-# Pha 1: chỉ có PostgreSQL cho môi trường dev. Task 7.1 sẽ thêm app và service pipeline.
+# `docker compose up -d --build --wait`     chạy cả web app ở http://localhost:3000
+# `docker compose up -d --wait db`          chỉ chạy CSDL, dùng khi dev
+# Service pipeline và thư mục lưu file sẽ thêm khi có code của Phụ trách B.
 services:
   db:
     image: postgres:16-alpine
@@ -16,5 +18,26 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_URL: postgres://dataflow:${POSTGRES_PASSWORD}@db:5432/dataflow
+      APP_URL: http://localhost:3000
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 volumes:
   db_data:

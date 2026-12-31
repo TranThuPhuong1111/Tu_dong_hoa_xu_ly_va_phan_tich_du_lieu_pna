@@ -73,7 +73,9 @@ describe('auth', () => {
   afterAll(() => app.close());
 
   beforeEach(async () => {
-    await db.query('TRUNCATE users, audit_logs, login_attempts CASCADE');
+    await db.query(
+      'TRUNCATE users, audit_logs, login_attempts, rate_limits CASCADE',
+    );
     send.mockReset().mockResolvedValue();
     await post('register', LAN).expect(201);
   });
@@ -454,6 +456,49 @@ describe('auth', () => {
       await post('reset-password', { token, password: NEW_PASSWORD }).expect(
         204,
       );
+    });
+  });
+
+  describe('requests per IP', () => {
+    const from = (ip: string, path: string, body: object) =>
+      post(path, body).set('X-Forwarded-For', ip);
+    const setHits = (hits: number) =>
+      db.query('UPDATE rate_limits SET hits = $1', [hits]);
+
+    it('limits registrations, whether they succeed or not', async () => {
+      const taken = { ...LAN };
+      await from('203.0.113.9', 'register', taken).expect(409);
+      await db.query(`DELETE FROM rate_limits WHERE ip <> '203.0.113.9'`);
+      await setHits(19);
+      const user = { ...LAN, email: 'duc@demo.vn' };
+      await from('203.0.113.9', 'register', user).expect(201);
+      const res = await from('203.0.113.9', 'register', {
+        ...LAN,
+        email: 'mai@demo.vn',
+      }).expect(429);
+      expect(res.body.message).toBe(
+        'Bạn đã thử quá nhiều lần. Thử lại sau 60 phút.',
+      );
+      await from('198.51.100.7', 'register', {
+        ...LAN,
+        email: 'mai@demo.vn',
+      }).expect(201);
+    });
+
+    it('limits password reset mails and starts over after an hour', async () => {
+      const forgot = (email: string) =>
+        from('203.0.113.9', 'forgot-password', { email });
+      const results = [];
+      for (let i = 0; i < 11; i++)
+        results.push((await forgot(`user${i}@demo.vn`)).status);
+      expect(results).toEqual([...Array(10).fill(204), 429]);
+      // The same answer for an account that exists, and no mail.
+      await forgot(LAN.email).expect(429);
+      expect(send).not.toHaveBeenCalled();
+
+      await db.query('UPDATE rate_limits SET expires_at = now()');
+      await forgot(LAN.email).expect(204);
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     });
   });
 

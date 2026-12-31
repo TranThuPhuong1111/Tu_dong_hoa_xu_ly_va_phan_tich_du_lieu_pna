@@ -95,7 +95,7 @@ describe('admin', () => {
   afterAll(() => app.close());
 
   beforeEach(async () => {
-    await db.query('TRUNCATE users, audit_logs CASCADE');
+    await db.query('TRUNCATE users, audit_logs, rate_limits CASCADE');
     admin = await register('Ngô Quang Minh', 'admin@demo.vn');
     await db.query(`UPDATE users SET role = 'admin' WHERE id = $1`, [admin.id]);
     lan = await register('Nguyễn Thị Lan', 'lan@demo.vn');

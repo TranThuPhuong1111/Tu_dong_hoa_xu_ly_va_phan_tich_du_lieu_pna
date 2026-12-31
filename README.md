@@ -4,9 +4,26 @@ Web app nhận file CSV/Excel, tự làm sạch, phân tích và xuất báo cá
 
 Tài liệu: [kiến trúc](docs/architecture.md) · [CSDL](docs/database.md) · [hợp đồng API](docs/contract.md) · [bảo mật](docs/security.md)
 
-## Chạy trên máy (Windows, PowerShell)
+## Chạy cả web app bằng một lệnh
 
-Cần Node.js 22 trở lên và Docker Desktop.
+Chỉ cần Docker Desktop. Lần đầu, chép file cấu hình rồi đổi các giá trị `change_me`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+```powershell
+docker compose up -d --build --wait
+```
+
+Mở http://localhost:3000. Lệnh này chạy CSDL, backend và giao diện, tự cập nhật CSDL. Lấy code mới thì chạy lại đúng lệnh đó.
+
+- Dừng: `docker compose down`. Dữ liệu vẫn còn. Thêm `-v` thì xóa cả dữ liệu.
+- Xem log, gồm link đặt lại mật khẩu khi chưa có SMTP: `docker compose logs app`.
+
+## Chạy để sửa code (Windows, PowerShell)
+
+Cần Node.js 22 trở lên và Docker Desktop. Nếu web app đang chạy bằng Docker thì tắt trước để nhường cổng 3000: `docker compose stop app`.
 
 ```powershell
 Copy-Item .env.example .env      # rồi đổi các giá trị change_me
@@ -57,6 +74,8 @@ npm run db:restore               # xem các bản đang có
 npm run db:restore <tên file>    # tắt backend trước
 npm run migration:run            # rồi bật lại backend
 ```
+
+Nếu backend chạy bằng Docker: tắt bằng `docker compose stop app`, khôi phục xong thì chạy `docker compose up -d --wait`, không cần `migration:run`.
 
 - Khôi phục không xóa dữ liệu hiện tại: database cũ được đổi tên thành `dataflow_before_<ngày giờ>`. Kiểm tra xong thì tự xóa bằng lệnh `docker compose exec db dropdb -U dataflow <tên database>`.
 - Mọi người phải đăng nhập lại sau khi khôi phục, vì phiên đăng nhập không được sao lưu.

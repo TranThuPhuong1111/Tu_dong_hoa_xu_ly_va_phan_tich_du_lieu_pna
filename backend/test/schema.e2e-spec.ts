@@ -8,6 +8,7 @@ const TABLES = [
   'jobs',
   'login_attempts',
   'password_reset_tokens',
+  'rate_limits',
   'sessions',
   'ticket_messages',
   'tickets',
