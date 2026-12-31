@@ -10,7 +10,7 @@ const SESSION_MS = 12 * HOUR_MS;
 const REMEMBERED_SESSION_MS = 30 * 24 * HOUR_MS;
 
 // The token is 256 random bits, so a fast unsalted hash is enough to protect a leaked table.
-const hashToken = (token: string): string =>
+export const hashToken = (token: string): string =>
   createHash('sha256').update(token).digest('hex');
 
 @Injectable()

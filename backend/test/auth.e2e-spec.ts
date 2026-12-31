@@ -1,9 +1,12 @@
-import { Controller, Get, type INestApplication } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { CurrentUser, Roles, type AuthUser } from '../src/auth/decorators.js';
+import { clientKey } from '../src/auth/login-attempts.service.js';
+import { MailService, type Mail } from '../src/core/mail.service.js';
 
 /** Stands in for the routes that later phases add. */
 @Controller('probe')
@@ -27,8 +30,9 @@ const LAN = {
 };
 
 describe('auth', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let db: DataSource;
+  const send = vi.fn<(mail: Mail) => Promise<void>>();
 
   const post = (path: string, body: object = {}, cookie = '') =>
     request(app.getHttpServer())
@@ -52,9 +56,14 @@ describe('auth', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [ProbeController],
-    }).compile();
+    })
+      .overrideProvider(MailService)
+      .useValue({ send })
+      .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
+    // Lets tests choose the caller's IP address with X-Forwarded-For.
+    app.set('trust proxy', 1);
     await app.init();
     db = app.get(DataSource);
     await db.dropDatabase();
@@ -63,7 +72,8 @@ describe('auth', () => {
   afterAll(() => app.close());
 
   beforeEach(async () => {
-    await db.query('TRUNCATE users, audit_logs CASCADE');
+    await db.query('TRUNCATE users, audit_logs, login_attempts CASCADE');
+    send.mockReset().mockResolvedValue();
     await post('register', LAN).expect(201);
   });
 
@@ -203,6 +213,246 @@ describe('auth', () => {
     ])('rejects %o', async (body, message) => {
       const res = await post('login', body).expect(400);
       expect(res.body.message).toBe(message);
+    });
+  });
+
+  describe('login attempts', () => {
+    const STRANGER = '203.0.113.9';
+    const OWNER = '198.51.100.7';
+    const tryLogin = (password: string, ip: string, identifier = LAN.email) =>
+      post('login', { identifier, password }).set('X-Forwarded-For', ip);
+    const fail = async (times: number, ip: string, identifier?: string) => {
+      for (let i = 0; i < times; i++)
+        await tryLogin('sai-mat-khau', ip, identifier).expect(401);
+    };
+
+    it('TC-03: blocks after 5 wrong passwords in a row, for 15 minutes', async () => {
+      await fail(5, STRANGER);
+      const res = await tryLogin(LAN.password, STRANGER).expect(429);
+      expect(res.body.message).toBe(
+        'Bạn đã nhập sai quá 5 lần. Thử lại sau 15 phút.',
+      );
+      await tryLogin(LAN.password, STRANGER).expect(429);
+      expect(
+        (await actions()).filter((action) => action === 'login_blocked'),
+      ).toHaveLength(1);
+
+      const [{ left }] = await db.query(
+        `SELECT extract(epoch FROM expires_at - now())::int AS left FROM login_attempts`,
+      );
+      expect(left).toBeGreaterThan(14 * 60);
+      await db.query(`UPDATE login_attempts SET expires_at = now()`);
+      // The count starts over, it does not block again at the first mistake.
+      await fail(1, STRANGER);
+      await tryLogin(LAN.password, STRANGER).expect(200);
+    });
+
+    it('lets the owner in while a stranger is blocked', async () => {
+      await fail(5, STRANGER);
+      await tryLogin('sai-mat-khau', STRANGER).expect(429);
+      await tryLogin(LAN.password, OWNER).expect(200);
+      // The owner logging in does not give the stranger more tries.
+      await tryLogin('sai-mat-khau', STRANGER).expect(429);
+    });
+
+    it('does not block other accounts on the same IP', async () => {
+      await post('register', { ...LAN, email: 'duc@demo.vn' }).expect(201);
+      await fail(5, STRANGER);
+      await tryLogin(LAN.password, STRANGER, 'duc@demo.vn').expect(200);
+    });
+
+    it('does not make the lock longer when the person keeps trying', async () => {
+      await fail(5, STRANGER);
+      await db.query(
+        `UPDATE login_attempts SET expires_at = now() + interval '2 minutes'`,
+      );
+      await tryLogin(LAN.password, STRANGER).expect(429);
+      const res = await tryLogin(LAN.password, STRANGER).expect(429);
+      expect(res.body.message).toContain('sau 2 phút');
+    });
+
+    it('starts over after the right password', async () => {
+      await fail(4, STRANGER);
+      await tryLogin(LAN.password, STRANGER).expect(200);
+      await fail(5, STRANGER);
+    });
+
+    it('counts the login name and the email together', async () => {
+      await fail(3, STRANGER, 'lan');
+      await fail(2, STRANGER, ' LAN@demo.vn ');
+      await tryLogin(LAN.password, STRANGER, 'lan').expect(429);
+    });
+
+    it('treats an unknown email the same and stores nothing readable', async () => {
+      await fail(5, STRANGER, 'khong-co@demo.vn');
+      await tryLogin('x', STRANGER, 'khong-co@demo.vn').expect(429);
+      expect(await actions()).not.toContain('login_blocked');
+      expect(
+        JSON.stringify(await db.query('SELECT * FROM login_attempts')),
+      ).not.toContain('khong-co');
+    });
+
+    it('gives no extra tries to requests sent at the same time', async () => {
+      const results = await Promise.all(
+        Array.from({ length: 12 }, () => tryLogin('sai-mat-khau', STRANGER)),
+      );
+      expect(results.filter((res) => res.status === 401)).toHaveLength(5);
+      expect(results.filter((res) => res.status === 429)).toHaveLength(7);
+    });
+
+    it('a password reset lifts the block', async () => {
+      await fail(5, STRANGER);
+      await post('forgot-password', { email: LAN.email }).expect(204);
+      await vi.waitFor(() => expect(send).toHaveBeenCalled());
+      const token = /reset=([\w-]+)/.exec(send.mock.lastCall![0].text)![1];
+      await post('reset-password', { token, password: 'matkhaumoi' }).expect(
+        204,
+      );
+      await tryLogin('matkhaumoi', STRANGER).expect(200);
+    });
+
+    it.each([
+      ['203.0.113.9', '203.0.113.9'],
+      ['::ffff:203.0.113.9', '203.0.113.9'],
+      ['2001:db8:1:2:aaaa:bbbb:cccc:dddd', '2001:db8:1:2::/64'],
+      ['2001:0DB8:1:2::1', '2001:db8:1:2::/64'],
+      ['2001:db8::1', '2001:db8:0:0::/64'],
+      ['::1', '0:0:0:0::/64'],
+      ['', ''],
+    ])('counts the address "%s" as "%s"', (ip, key) =>
+      expect(clientKey(ip)).toBe(key),
+    );
+  });
+
+  describe('password reset', () => {
+    const NEW_PASSWORD = 'matkhaumoi';
+    const BAD_LINK = 'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.';
+    const mailCount = (count: number) =>
+      vi.waitFor(() => expect(send).toHaveBeenCalledTimes(count));
+    const requestToken = async (): Promise<string> => {
+      const count = send.mock.calls.length + 1;
+      await post('forgot-password', { email: LAN.email }).expect(204);
+      await mailCount(count);
+      return /\/\?reset=([\w-]+)/.exec(send.mock.lastCall![0].text)![1];
+    };
+    const allowAnotherLink = () =>
+      db.query(
+        `UPDATE password_reset_tokens SET created_at = now() - interval '61 seconds'`,
+      );
+
+    it('TC-04: the emailed link sets a new password and ends old sessions', async () => {
+      const cookie = await login();
+      const token = await requestToken();
+      expect(send.mock.lastCall![0].to).toBe(LAN.email);
+      const rows = await db.query(
+        `SELECT 1 FROM password_reset_tokens WHERE token_hash = $1`,
+        [token],
+      );
+      expect(rows).toEqual([]);
+
+      await post('reset-password', { token, password: NEW_PASSWORD }).expect(
+        204,
+      );
+      await get('auth/me', cookie).expect(401);
+      await post('login', {
+        identifier: LAN.email,
+        password: LAN.password,
+      }).expect(401);
+      await login(LAN.email, NEW_PASSWORD);
+      expect(await actions()).toContain('password_reset');
+    });
+
+    it('TC-05: refuses a link that was used, has expired or never existed', async () => {
+      const token = await requestToken();
+      await db.query(
+        `UPDATE password_reset_tokens SET expires_at = now() - interval '1 second'`,
+      );
+      const refuse = async (value: unknown) => {
+        const res = await post('reset-password', {
+          token: value,
+          password: NEW_PASSWORD,
+        }).expect(400);
+        expect(res.body.message).toBe(BAD_LINK);
+      };
+      await refuse(token);
+      await db.query(
+        `UPDATE password_reset_tokens SET expires_at = now() + interval '1 minute'`,
+      );
+      await post('reset-password', { token, password: NEW_PASSWORD }).expect(
+        204,
+      );
+      await refuse(token);
+      await refuse('khong-co');
+      await refuse(undefined);
+      await login(LAN.email, NEW_PASSWORD);
+    });
+
+    it('lets a link work once, even when used twice at the same time', async () => {
+      const token = await requestToken();
+      const results = await Promise.all([
+        post('reset-password', { token, password: 'matkhau-a' }),
+        post('reset-password', { token, password: 'matkhau-b' }),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([204, 400]);
+    });
+
+    it('cancels the other links once one is used', async () => {
+      const first = await requestToken();
+      await allowAnotherLink();
+      const second = await requestToken();
+      await post('reset-password', {
+        token: second,
+        password: NEW_PASSWORD,
+      }).expect(204);
+      await post('reset-password', {
+        token: first,
+        password: 'matkhau-x',
+      }).expect(400);
+    });
+
+    it('answers alike for unknown and locked accounts, but sends them nothing', async () => {
+      await post('register', { ...LAN, email: 'khoa@demo.vn' }).expect(201);
+      await db.query(
+        `UPDATE users SET status = 'locked' WHERE email = 'khoa@demo.vn'`,
+      );
+      await post('forgot-password', { email: 'no@demo.vn' }).expect(204);
+      await post('forgot-password', { email: 'khoa@demo.vn' }).expect(204);
+      await requestToken();
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send.mock.lastCall![0].to).toBe(LAN.email);
+    });
+
+    it('sends one link a minute, unless sending failed', async () => {
+      send.mockRejectedValueOnce(new Error('SMTP down'));
+      await post('forgot-password', { email: LAN.email }).expect(204);
+      await vi.waitFor(async () => {
+        expect(send).toHaveBeenCalledTimes(1);
+        expect(await db.query(`SELECT 1 FROM password_reset_tokens`)).toEqual(
+          [],
+        );
+      });
+      await requestToken();
+
+      await post('forgot-password', { email: LAN.email }).expect(204);
+      await post('register', { ...LAN, email: 'duc@demo.vn' }).expect(201);
+      await post('forgot-password', { email: ' DUC@demo.vn ' }).expect(204);
+      await mailCount(3);
+      expect(send.mock.lastCall![0].to).toBe('duc@demo.vn');
+    });
+
+    it('rejects a malformed email and a weak password', async () => {
+      const email = await post('forgot-password', { email: 'abc' }).expect(400);
+      expect(email.body.message).toBe('Email không hợp lệ.');
+      const token = await requestToken();
+      const weak = await post('reset-password', {
+        token,
+        password: '12345',
+      }).expect(400);
+      expect(weak.body.message).toBe('Mật khẩu từ 6 đến 128 ký tự.');
+      // The link survives a typo.
+      await post('reset-password', { token, password: NEW_PASSWORD }).expect(
+        204,
+      );
     });
   });
 

@@ -18,8 +18,9 @@ erDiagram
 
 | Bảng | Ghi dữ liệu | Ghi chú |
 |---|---|---|
-| `users` | Phụ trách A | Email không phân biệt hoa thường. `password_hash` trống nếu chỉ dùng Google. `failed_logins`, `locked_until` cho khóa tạm 15 phút (5.4), khác với `status = 'locked'` do admin khóa |
+| `users` | Phụ trách A | Email không phân biệt hoa thường. `password_hash` trống nếu chỉ dùng Google. `status = 'locked'` là do admin khóa, khác với khóa tạm ở `login_attempts` |
 | `sessions` | Phụ trách A | Chỉ lưu hash của token trong cookie |
+| `login_attempts` | Phụ trách A | Số lần nhập sai liên tiếp theo cặp tài khoản và IP (5.4). `account_hash` là hash vì người dùng có thể gõ nhầm mật khẩu vào ô email. Dòng hết hạn được dọn khi có người đăng nhập |
 | `password_reset_tokens` | Phụ trách A | Chỉ lưu hash. `used_at` để link chỉ dùng được một lần |
 | `audit_logs` | Phụ trách A, Phụ trách B gọi qua `AuditService` | Xóa user thì dòng nhật ký vẫn còn, `actor_id` về NULL |
 | `files` | Phụ trách B | `deleted_at` có giá trị nghĩa là nội dung đã xóa khỏi ổ đĩa, metadata vẫn giữ |
@@ -36,4 +37,4 @@ Các giá trị cố định và nhãn trên giao diện:
 | `jobs.status` | `queued` → Đang chờ, `running` → Đang xử lý, `done` → Hoàn tất, `error` → Lỗi |
 | `tickets.status` | `new` → Mới, `in_progress` → Đang xử lý, `resolved` → Đã giải quyết |
 | `tickets.type` | `file` → Lỗi đọc / xử lý file, `export` → Lỗi xuất báo cáo, `ui` → Lỗi giao diện, `suggestion` → Góp ý tính năng, `other` → Khác |
-| `audit_logs.action` | `register` → Đăng ký tài khoản, `login` → Đăng nhập, `logout` → Đăng xuất, `access_denied` → Bị từ chối truy cập, `job_create` → Xử lý file, `job_delete` → Xóa lịch sử, `ticket_create` → Gửi báo lỗi, `user_lock` → Khóa tài khoản, `user_unlock` → Mở khóa tài khoản, `user_role` → Đổi vai trò, `ticket_status` → Đổi trạng thái báo lỗi, `ticket_reply` → Phản hồi báo lỗi |
+| `audit_logs.action` | `register` → Đăng ký tài khoản, `login` → Đăng nhập, `logout` → Đăng xuất, `password_reset` → Đặt lại mật khẩu, `login_blocked` → Tạm khóa đăng nhập, `access_denied` → Bị từ chối truy cập, `job_create` → Xử lý file, `job_delete` → Xóa lịch sử, `ticket_create` → Gửi báo lỗi, `user_lock` → Khóa tài khoản, `user_unlock` → Mở khóa tài khoản, `user_role` → Đổi vai trò, `ticket_status` → Đổi trạng thái báo lỗi, `ticket_reply` → Phản hồi báo lỗi |

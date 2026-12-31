@@ -11,6 +11,7 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { User } from '../users/user.entity.js';
 import type { AuthUser } from './decorators.js';
 import type { LoginDto, RegisterDto } from './dto.js';
+import { LoginAttemptsService } from './login-attempts.service.js';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -28,6 +29,7 @@ export class AuthService {
 
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
+    private readonly attempts: LoginAttemptsService,
   ) {}
 
   async register({ name, email, password }: RegisterDto): Promise<AuthUser> {
@@ -53,8 +55,11 @@ export class AuthService {
     }
   }
 
-  async login({ identifier, password }: LoginDto): Promise<AuthUser> {
+  async login({ identifier, password }: LoginDto, ip = ''): Promise<AuthUser> {
     const user = await this.findByIdentifier(identifier);
+    // The email and the login name of one account share one count.
+    const account = user?.email ?? identifier;
+    await this.attempts.start(account, ip, !!user);
     const valid = await verify(
       user?.passwordHash ?? (await this.decoyHash),
       password,
@@ -62,6 +67,7 @@ export class AuthService {
     if (!user?.passwordHash || !valid) {
       throw new UnauthorizedException('Email hoặc mật khẩu không đúng.');
     }
+    await this.attempts.clear(account, ip);
     // Only someone who knows the password gets to learn that the account is locked.
     if (user.status === 'locked') {
       throw new ForbiddenException(

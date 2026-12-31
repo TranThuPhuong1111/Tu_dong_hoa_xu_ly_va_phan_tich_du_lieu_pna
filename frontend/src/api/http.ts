@@ -59,8 +59,8 @@ export const httpApi: Api = {
   register: (input) => postJson('/auth/register', input),
   logout: () => run('POST', '/auth/logout'),
   loginWithGoogle: notReady, // Task 1.6
-  forgotPassword: notReady, // Task 1.7
-  resetPassword: notReady, // Task 1.7
+  forgotPassword: (input) => run('POST', '/auth/forgot-password', input),
+  resetPassword: (input) => run('POST', '/auth/reset-password', input),
 
   uploadFile: (file) => {
     const form = new FormData();

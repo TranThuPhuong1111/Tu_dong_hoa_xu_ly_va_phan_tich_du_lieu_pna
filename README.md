@@ -2,7 +2,7 @@
 
 Web app nhận file CSV/Excel, tự làm sạch, phân tích và xuất báo cáo. Có hai vai trò: User và Admin.
 
-Tài liệu: [kiến trúc](docs/architecture.md) · [CSDL](docs/database.md) · [hợp đồng API](docs/contract.md)
+Tài liệu: [kiến trúc](docs/architecture.md) · [CSDL](docs/database.md) · [hợp đồng API](docs/contract.md) · [bảo mật](docs/security.md)
 
 ## Chạy trên máy (Windows, PowerShell)
 
@@ -35,6 +35,14 @@ docker compose exec db psql -U dataflow -d dataflow -c "UPDATE users SET role = 
 ```
 
 Tải lại trang để vào màn quản trị.
+
+## Gửi email đặt lại mật khẩu
+
+Ở máy dev (`NODE_ENV=development` trong `.env`), khi `SMTP_HOST` còn trống, backend in nội dung email, kèm link, ra cửa sổ lệnh đang chạy `npm run start:dev`. Ở mọi môi trường khác, thiếu cấu hình SMTP thì backend báo lỗi và không khởi động. Để gửi thật bằng Gmail:
+
+1. Bật xác minh 2 bước cho tài khoản Google, rồi tạo [mật khẩu ứng dụng](https://myaccount.google.com/apppasswords).
+2. Điền vào `.env`: `SMTP_HOST=smtp.gmail.com`, `SMTP_USER` là địa chỉ Gmail, `SMTP_PASS` là mật khẩu ứng dụng.
+3. Chạy lại backend.
 
 ## Test
 

@@ -17,7 +17,7 @@ export class AuditService {
   ) {}
 
   async log(
-    actorId: string,
+    actorId: string | null,
     action: AuditAction,
     details: AuditDetails = {},
   ): Promise<void> {

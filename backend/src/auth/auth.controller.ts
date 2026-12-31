@@ -11,7 +11,13 @@ import type { Request, Response } from 'express';
 import { AuditService } from '../audit/audit.module.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser, Public, type AuthUser } from './decorators.js';
-import { LoginDto, RegisterDto } from './dto.js';
+import {
+  ForgotPasswordDto,
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+} from './dto.js';
+import { PasswordResetService } from './password-reset.service.js';
 import {
   clearSessionCookie,
   readSessionCookie,
@@ -24,6 +30,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionsService,
+    private readonly passwordReset: PasswordResetService,
     private readonly audit: AuditService,
   ) {}
 
@@ -51,7 +58,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthUser> {
-    const user = await this.auth.login(dto);
+    const user = await this.auth.login(dto, req.ip);
     await this.startSession(user, dto.remember ?? false, req, res);
     return user;
   }
@@ -71,6 +78,23 @@ export class AuthController {
       if (user) await this.audit.log(user.id, 'logout', { ip: req.ip });
     }
     clearSessionCookie(res);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(204)
+  forgotPassword(@Body() { email }: ForgotPasswordDto): void {
+    this.passwordReset.requestLink(email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(204)
+  resetPassword(
+    @Body() dto: ResetPasswordDto,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.passwordReset.reset(dto, req.ip);
   }
 
   @Get('me')
