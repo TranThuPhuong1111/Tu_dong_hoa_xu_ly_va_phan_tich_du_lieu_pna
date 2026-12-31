@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/core/configure-app.js';
 import { CurrentUser, Roles, type AuthUser } from '../src/auth/decorators.js';
 import { clientKey } from '../src/auth/login-attempts.service.js';
 import { MailService, type Mail } from '../src/core/mail.service.js';
@@ -61,7 +62,7 @@ describe('auth', () => {
       .useValue({ send })
       .compile();
     app = moduleRef.createNestApplication();
-    app.setGlobalPrefix('api');
+    configureApp(app);
     // Lets tests choose the caller's IP address with X-Forwarded-For.
     app.set('trust proxy', 1);
     await app.init();
@@ -525,13 +526,11 @@ describe('auth', () => {
     });
 
     it('accepts its own pages, and lets links from elsewhere open it', async () => {
-      vi.stubEnv('APP_URL', 'https://web.demo.vn/');
       await loginFrom({ 'Sec-Fetch-Site': 'same-origin' }).expect(200);
       await loginFrom({ Origin: 'http://a.vn:81', Host: 'a.vn:81' }).expect(
         200,
       );
       await loginFrom({ Origin: 'https://web.demo.vn' }).expect(200);
-      vi.unstubAllEnvs();
       await get('auth/me', await login())
         .set('Sec-Fetch-Site', 'cross-site')
         .expect(200);

@@ -18,3 +18,23 @@ export function requireEnv(name: string): string {
   }
   return value;
 }
+
+/** Where people open the site, for links in mails and for telling its own pages apart. */
+export function appOrigin(): string {
+  const value = isDevelopment()
+    ? process.env.APP_URL || 'http://localhost:5173'
+    : requireEnv('APP_URL');
+  const url = URL.canParse(value) ? new URL(value) : null;
+  // The session cookie only travels over HTTPS there, so nobody could log in without it.
+  // Browsers make an exception for localhost.
+  const allowed =
+    url?.protocol === 'https:' ||
+    (url?.protocol === 'http:' &&
+      (isDevelopment() || url.hostname === 'localhost'));
+  if (!url || !allowed) {
+    throw new Error(
+      'APP_URL trong .env phải là địa chỉ đầy đủ bắt đầu bằng https://, ví dụ https://web.vidu.vn.',
+    );
+  }
+  return url.origin;
+}

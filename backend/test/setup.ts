@@ -9,8 +9,9 @@ if (!new URL(url).pathname.endsWith('_test')) {
 }
 process.env.DATABASE_URL = url;
 
-// Whatever .env says, tests never reach a real mail server.
+// Whatever .env says, tests see the same settings and never reach a real mail server.
 Object.assign(process.env, {
+  APP_URL: 'https://web.demo.vn',
   SMTP_HOST: '127.0.0.1',
   SMTP_PORT: '1',
   SMTP_USER: '',

@@ -40,7 +40,7 @@ Mọi dữ liệu qua đường 1 đều phải kiểm tra lại ở backend. Fi
 | | Cao | User A không đọc được file, job, báo lỗi của user B (TC-13) | ⬜ 5.6 | Chờ API của Phụ trách B |
 | | Cao | Trang khác không gửi được yêu cầu thay người dùng (CSRF) | ✅ 5.5 | `SameOriginGuard` áp dụng cho mọi API, thêm vào `SameSite=Lax`. `auth.e2e-spec.ts`, đã thử bằng một trang giả trên trình duyệt |
 | A02 Mã hóa | Cao | Mật khẩu băm bằng argon2, token phiên và token đặt lại chỉ lưu hash | ✅ | `auth.e2e-spec.ts` |
-| | Cao | HTTPS và HSTS trên máy chủ thật | ⬜ 5.7 | Làm cùng 7.1 |
+| | Cao | HTTPS và HSTS trên máy chủ thật | 🟡 5.7 | Đã có HSTS, và backend không khởi động nếu `APP_URL` không phải `https://` (trừ `localhost`). Còn chứng chỉ và chuyển HTTP sang HTTPS, làm ở reverse proxy trong 7.1 |
 | | Cao | Không gửi mật khẩu SMTP qua kết nối không mã hóa | ✅ | Đã thử với máy chủ SMTP không có TLS |
 | A03 Chèn mã | Cao | SQL luôn dùng tham số | ✅ | Đã rà code của Phụ trách A. Code của Phụ trách B rà khi có |
 | | Cao | Tên, tiêu đề, nội dung do user nhập hiện ra dưới dạng chữ (XSS) | ✅ | Đã thử tên và báo lỗi chứa `<img onerror>`, `<script>` trên các màn admin |
@@ -50,8 +50,9 @@ Mọi dữ liệu qua đường 1 đều phải kiểm tra lại ở backend. Fi
 | | Cao | Giới hạn dung lượng, loại file, chặn macro và zip bomb (TC-11, TC-12) | ⬜ 5.2 | Chờ API tải file |
 | | Trung bình | Giới hạn số lần gọi `/auth/register` và `/auth/forgot-password` theo IP | ⬜ | Chưa có trong kế hoạch. Hiện mỗi tài khoản nhận tối đa một link mỗi phút |
 | A05 Cấu hình | Cao | Thiếu SMTP ở production thì không khởi động, link đặt lại không ra log | ✅ 1.7 | `mail.e2e-spec.ts` |
-| | Trung bình | Header CSP, HSTS, `nosniff`, chặn nhúng iframe, bỏ `X-Powered-By` | ⬜ 5.7 | Hiện chưa có header nào |
-| | Trung bình | Không mở CORS | ✅ | Đã thử với Origin lạ, máy chủ không cho phép |
+| | Trung bình | Header CSP, HSTS, `nosniff`, chặn nhúng iframe, bỏ `X-Powered-By` | ✅ 5.7 | `security.e2e-spec.ts`. Đã chạy các màn User và Admin với bản build kèm CSP, không có vi phạm. CSP vẫn cho phép style nội tuyến vì bản HTML đã duyệt dùng nhiều |
+| | Trung bình | Không mở CORS | ✅ 5.7 | `security.e2e-spec.ts` |
+| | Cao | Bí mật chỉ nằm trong `.env` | ✅ 5.7 | `.env` bị Git bỏ qua và chưa từng được commit. Lịch sử commit được quét trước mỗi lần push |
 | A06 Thư viện | Trung bình | Không có lỗ hổng đã biết ở thư viện chạy thật | ✅ | `npm audit --omit=dev`: 0 ở cả backend và frontend. Còn 2 lỗi mức trung bình trong công cụ build `@nestjs/cli` (5.8) |
 | A07 Xác thực | Cao | Không lộ email tồn tại khi đăng nhập hoặc quên mật khẩu | ✅ | `auth.e2e-spec.ts`. `/auth/register` vẫn báo email đã đăng ký, chấp nhận để người dùng hiểu lỗi |
 | | Cao | Cookie `HttpOnly`, `SameSite=Lax`, `Secure` ở mọi nơi trừ máy dev | ✅ | `session-cookie.ts` |

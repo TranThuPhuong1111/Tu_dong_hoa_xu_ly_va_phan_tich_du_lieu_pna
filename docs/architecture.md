@@ -18,7 +18,7 @@ flowchart LR
 | Phiên | Cookie HttpOnly, phiên lưu trong PostgreSQL | Khóa tài khoản có hiệu lực ngay, khác với JWT | Phụ trách A |
 | Lưu file | Ổ đĩa của server, bọc qua một lớp riêng để đổi sang S3 sau này | Đủ cho demo | Phụ trách B |
 
-- Khi dev, Vite chuyển tiếp `/api` sang NestJS. Khi demo, NestJS phục vụ luôn bản build của frontend, nên trình duyệt chỉ thấy một địa chỉ và không cần CORS.
+- Khi dev, Vite chuyển tiếp `/api` sang NestJS. Khi demo, NestJS phục vụ luôn bản build của frontend, nên trình duyệt chỉ thấy một địa chỉ và không cần CORS. Header bảo mật nằm ở `backend/src/core/security-headers.ts`: tải script, font hay ảnh từ nguồn mới thì phải thêm nguồn đó vào CSP.
 - Pipeline không tự kiểm tra quyền. NestJS kiểm tra chủ sở hữu rồi mới gọi.
 
 ## Các điểm giao diện khác bản HTML

@@ -3,6 +3,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { hash } from 'argon2';
 import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.module.js';
+import { appOrigin } from '../core/env.js';
 import { MailService } from '../core/mail.service.js';
 import type { ResetPasswordDto } from './dto.js';
 import { LoginAttemptsService } from './login-attempts.service.js';
@@ -16,6 +17,7 @@ const SECONDS_BETWEEN_LINKS = 60;
 @Injectable()
 export class PasswordResetService {
   private readonly logger = new Logger(PasswordResetService.name);
+  private readonly origin = appOrigin();
 
   constructor(
     private readonly db: DataSource,
@@ -53,7 +55,7 @@ export class PasswordResetService {
       `DELETE FROM password_reset_tokens WHERE user_id = $1 AND expires_at < now()`,
       [user.user_id],
     );
-    const link = `${process.env.APP_URL || 'http://localhost:5173'}/?reset=${token}`;
+    const link = `${this.origin}/?reset=${token}`;
     try {
       // The account's name stays out: whoever registered the email could have put anything in it.
       await this.mail.send({
