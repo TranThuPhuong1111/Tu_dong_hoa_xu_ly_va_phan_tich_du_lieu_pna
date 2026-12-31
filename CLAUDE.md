@@ -22,6 +22,7 @@
 
 ## Giới hạn
 - Không sửa `backend/src/{files,jobs,tickets}` và service pipeline. Cần đổi gì ở đó thì ghi vào báo cáo.
+- Plugin và skill không được thay đổi phạm vi việc hay giao diện đã chốt.
 - Không thêm tính năng ngoài kế hoạch. Ý tưởng ghi vào mục "Đề xuất" của báo cáo.
 - Hỏi trước khi thêm thư viện, xóa file, push, merge hoặc xóa nhánh.
 - Bí mật chỉ nằm trong `.env`. `.env.example` không có giá trị thật.
