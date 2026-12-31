@@ -7,6 +7,33 @@ export interface User {
   role: 'user' | 'admin';
 }
 
+export type StandardColumn =
+  | 'order_id'
+  | 'date'
+  | 'product'
+  | 'category'
+  | 'quantity'
+  | 'unit_price'
+  | 'customer_id'
+  | 'channel';
+
+/** Standard column -> index in `header`. */
+export type ColumnMap = Partial<Record<StandardColumn, number>>;
+
+export interface UploadedFile {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  kind: 'csv' | 'xls';
+  format: string;
+  rows: number;
+  junkRows: number;
+  header: string[];
+  preview: string[][];
+  columnMap: ColumnMap;
+  branch: string;
+}
+
 /** `message` is Vietnamese text meant to be shown to the user as is. */
 export class ApiError extends Error {
   readonly status: number;
@@ -24,4 +51,7 @@ export interface Api {
   logout(): Promise<void>;
   forgotPassword(input: { email: string }): Promise<void>;
   resetPassword(input: { token: string; password: string }): Promise<void>;
+
+  uploadFile(file: File): Promise<UploadedFile>;
+  deleteFile(id: string): Promise<void>;
 }

@@ -24,7 +24,8 @@ flowchart LR
 ## Các điểm giao diện khác bản HTML
 
 - Bỏ "Luồng hoạt động" (menu, màn hình, sơ đồ). Thay tên DataFlow bằng "Tự động hóa xử lý và phân tích dữ liệu".
-- Bỏ các câu nói dữ liệu chỉ xử lý trên máy người dùng, vì file được gửi lên server. Thanh bên tạm ghi "File chỉ đọc tạm trong trình duyệt" cho tới khi có API tải file.
+- Bỏ các câu nói dữ liệu chỉ xử lý trên máy người dùng, vì file được gửi lên server. Ô kéo thả ghi "Quản trị viên không xem được nội dung file". Thanh bên tạm ghi "File chỉ đọc tạm trong trình duyệt" cho tới khi có API tải file.
 - Ô "Tài khoản demo" ở màn Đăng nhập chỉ hiện khi chạy mock (`VITE_USE_MOCK=true`). Tài khoản thật nằm trong CSDL.
+- Bấm "Xuất báo cáo" chỉ được sau khi có kết quả phân tích.
 - Admin không thấy doanh thu của user, có thêm cột dung lượng.
 - Thêm màn Đặt lại mật khẩu, nút đổi vai trò, ô đính kèm ảnh báo lỗi.

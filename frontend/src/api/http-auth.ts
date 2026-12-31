@@ -23,7 +23,7 @@ const notReady = async (): Promise<never> => {
   throw new ApiError(501, 'Chức năng này đang được xây dựng.');
 };
 
-export const httpAuth: Api = {
+export const httpAuth: Omit<Api, 'uploadFile' | 'deleteFile'> = {
   async me() {
     try {
       return await request<User>('GET', '/auth/me');
