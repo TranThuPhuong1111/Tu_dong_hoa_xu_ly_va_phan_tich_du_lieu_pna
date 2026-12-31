@@ -15,6 +15,7 @@ let files: JobFile[] = [];
 let rules = allRulesOn();
 let current: Promise<Job> | null = null;
 let finished: Job | null = null;
+let currentId: string | null = null;
 /** Bumped whenever the job on screen stops being the right one, which also ends its polling. */
 let generation = 0;
 let onChange: () => void = () => {};
@@ -22,6 +23,7 @@ let onChange: () => void = () => {};
 export const currentRules = (): Rules => rules;
 /** The job for the files on screen, or null while there is none or it is still running. */
 export const finishedJob = (): Job | null => finished;
+export const isCurrentJob = (id: string): boolean => id === currentId;
 export const onJobChange = (listener: () => void): void => {
   onChange = listener;
 };
@@ -30,6 +32,7 @@ function invalidate(): void {
   generation++;
   current = null;
   finished = null;
+  currentId = null;
 }
 
 /** The server job belongs to one exact set of files, branches and column mappings. */
@@ -79,6 +82,7 @@ function track(work: Promise<Job>): Promise<Job> {
 async function start(): Promise<Job> {
   const mine = generation;
   const { id } = await api.createJob({ files, rules });
+  if (mine === generation) currentId = id;
   return waitUntilDone(id, mine);
 }
 

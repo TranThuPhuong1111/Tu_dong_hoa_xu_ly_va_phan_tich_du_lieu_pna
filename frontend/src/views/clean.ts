@@ -2,6 +2,7 @@ import { api } from '../api';
 import type { CleanRow, Job, RuleId } from '../api/types';
 import { COLUMN_LABELS } from '../columns';
 import { currentRules, ensureJob, finishedJob, setRule } from '../jobs';
+import { orDash } from '../labels';
 import { $, $$, errorMessage, esc, formatNumber } from '../lib/dom';
 import { onShow, show } from '../shell';
 
@@ -86,10 +87,10 @@ const TABLE: [label: string, cell: (row: CleanRow) => string, numeric?: boolean]
   ['Danh mục', (r) => esc(r.category)],
   [
     'Số lượng',
-    (r) => `${r.outlier ? '<span class="tag warn">ngoại lai</span> ' : ''}${formatNumber(r.quantity)}`,
+    (r) => `${r.outlier ? '<span class="tag warn">ngoại lai</span> ' : ''}${orDash(r.quantity)}`,
     true,
   ],
-  ['Đơn giá', (r) => formatNumber(r.unit_price), true],
+  ['Đơn giá', (r) => orDash(r.unit_price), true],
   ['Doanh thu', (r) => formatNumber(r.revenue), true],
   ['Kênh', (r) => esc(r.channel)],
 ];

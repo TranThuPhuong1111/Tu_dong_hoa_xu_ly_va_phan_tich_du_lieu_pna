@@ -50,6 +50,8 @@ export interface Job {
   status: JobStatus;
   errorMessage: string | null;
   rules: Rules;
+  createdAt: string;
+  files: { id: string; name: string; branch: string }[];
   rawRows: number;
   cleanRows: number;
   ruleCounts: Record<RuleId | 'trim' | 'baddate', number>;
@@ -62,8 +64,9 @@ export interface CleanRow {
   branch: string;
   product: string;
   category: string;
-  quantity: number;
-  unit_price: number;
+  /** Null when the cell is unreadable and the "missing" rule is off. */
+  quantity: number | null;
+  unit_price: number | null;
   revenue: number;
   customer_id: string;
   channel: string;

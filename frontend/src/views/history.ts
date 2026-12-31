@@ -11,8 +11,10 @@ import {
   formatMoney,
   toast,
 } from '../lib/dom';
+import { isCurrentJob } from '../jobs';
 import { closeDialogs, onShow, openDialog } from '../shell';
 import { openExport } from './export';
+import { clearImport } from './import';
 
 let entries: HistoryEntry[] = [];
 let turn = 0;
@@ -72,10 +74,13 @@ function openEntry(id: string): void {
 
 async function remove(button: HTMLButtonElement): Promise<void> {
   if (!confirm('Xóa lần xử lý này? Không hoàn tác được.')) return;
+  const id = button.dataset.jd!;
   button.disabled = true;
   try {
-    await api.deleteJob(button.dataset.jd!);
-    entries = entries.filter(({ id }) => id !== button.dataset.jd);
+    await api.deleteJob(id);
+    entries = entries.filter((entry) => entry.id !== id);
+    // Its files are gone as well, so the three steps start over.
+    if (isCurrentJob(id)) clearImport();
     renderEntries();
   } catch (error) {
     button.disabled = false;

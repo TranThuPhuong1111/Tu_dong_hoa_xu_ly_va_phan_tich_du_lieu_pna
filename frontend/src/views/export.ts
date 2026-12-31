@@ -112,7 +112,7 @@ async function exportAll(printWindow: Window | null): Promise<string> {
 
   const build: Record<string, () => Promise<void> | void> = {
     async sql() {
-      const json = await api.exportJob(jobId, { ...base, format: 'json' });
+      const json = await api.exportJob(jobId, { ...base, format: 'json', as: 'sql' });
       const { rows } = JSON.parse(await json.text()) as { rows: CleanRow[] };
       save(text(salesSql(rows)), 'sql');
     },
