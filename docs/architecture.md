@@ -38,8 +38,8 @@ flowchart LR
 ## Các điểm giao diện khác bản HTML
 
 - Bỏ "Luồng hoạt động" (menu, màn hình, sơ đồ). Thay tên DataFlow bằng "Tự động hóa xử lý và phân tích dữ liệu".
-- Bỏ các câu nói dữ liệu chỉ xử lý trên máy người dùng, vì file được gửi lên server. Ô kéo thả ghi "Quản trị viên không xem được nội dung file". Khi chạy mock, thanh bên ghi "Dữ liệu giả (mock)".
-- Ô "Tài khoản demo" ở màn Đăng nhập chỉ hiện khi chạy mock (`VITE_USE_MOCK=true`). Tài khoản thật nằm trong CSDL.
+- Bỏ các câu nói dữ liệu chỉ xử lý trên máy người dùng, vì file được gửi lên server. Ô kéo thả ghi "Quản trị viên không xem được nội dung file".
+- Bỏ ô "Tài khoản demo" ở màn Đăng nhập, vì tài khoản thật nằm trong CSDL.
 - Ngăn Xuất báo cáo bỏ ghi chú về prototype Python, vì mọi định dạng đều tải được từ server.
 - "Tải lại báo cáo" trong Lịch sử mở ngăn Xuất báo cáo cho lần xử lý đó, luôn xuất toàn bộ dữ liệu sạch.
 - Xuất "Toàn bộ dữ liệu sạch": số liệu tổng hợp trong báo cáo vẫn bỏ dòng ngoại lai (bản HTML tính cả các dòng đó).

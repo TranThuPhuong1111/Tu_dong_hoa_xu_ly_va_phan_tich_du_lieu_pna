@@ -1,5 +1,4 @@
-import { api, usingMock } from '../api';
-import { resetMockAccounts } from '../api/mock-auth';
+import { api } from '../api';
 import { SESSION_EXPIRED } from '../api/http';
 import type { User } from '../api/types';
 import { $, $$, errorMessage, toast } from '../lib/dom';
@@ -46,22 +45,6 @@ function initModals(): void {
   });
 }
 
-/** The demo accounts exist only in the mock. */
-function initDemoBox(): void {
-  $('.demo').hidden = false;
-  $$('[data-fill]').forEach((el) => {
-    el.onclick = () => {
-      input('#lgEmail').value = el.dataset.fill!;
-      input('#lgPass').value = 'demo123';
-    };
-  });
-  $('#resetDemo').onclick = () => {
-    if (!confirm('Xóa toàn bộ dữ liệu demo và tạo lại từ đầu?')) return;
-    resetMockAccounts();
-    toast('Đã đặt lại dữ liệu demo');
-  };
-}
-
 function initLogin(onLogin: (user: User) => void): void {
   const passwordError = (message: string): void => {
     $('#passErr').textContent = message;
@@ -75,7 +58,6 @@ function initLogin(onLogin: (user: User) => void): void {
       field.type === 'password' ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
     );
   };
-  if (usingMock) initDemoBox();
 
   $('#loginForm').onsubmit = (e) => {
     e.preventDefault();
@@ -97,11 +79,7 @@ function initLogin(onLogin: (user: User) => void): void {
   $('#googleBtn').onclick = () =>
     void submit(
       $<HTMLButtonElement>('#googleBtn'),
-      async () => {
-        const user = await api.loginWithGoogle();
-        toast(`Demo: đăng nhập Google bằng ${user.email}`);
-        onLogin(user);
-      },
+      async () => onLogin(await api.loginWithGoogle()),
       toast,
     );
 }

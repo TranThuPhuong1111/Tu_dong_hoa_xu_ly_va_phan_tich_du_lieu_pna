@@ -20,6 +20,5 @@ export default defineConfig({
     timeout: 120_000,
     // Lets the server stop the pipeline and delete its files.
     gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
-    env: { VITE_USE_MOCK: 'false' },
   },
 });

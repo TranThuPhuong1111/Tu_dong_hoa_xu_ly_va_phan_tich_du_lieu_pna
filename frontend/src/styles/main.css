@@ -175,9 +175,6 @@ body.auth #login{display:grid}
 .btn.block{width:100%;justify-content:center;min-height:44px;font-size:15px}
 .or{display:flex;align-items:center;gap:12px;color:var(--text3);font-size:12px;margin:20px 0}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
-.demo{margin-top:22px;border:1px dashed #c7d2fe;background:#f5f7ff;border-radius:10px;padding:12px 14px;font-size:13px;color:#3730a3}
-.demo code{background:#e0e7ff;padding:1px 6px;border-radius:4px}
-.demo button{border:0;background:none;color:var(--accent);font-weight:600;padding:0;text-decoration:underline}
 @media(max-width:860px){#login{grid-template-columns:1fr}.lg-brand{display:none}}
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:70;padding:16px}

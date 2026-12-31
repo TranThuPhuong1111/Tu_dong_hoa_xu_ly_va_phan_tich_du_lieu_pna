@@ -14,7 +14,7 @@
 ## Code
 - Backend là ESM: import nội bộ phải có đuôi `.js`.
 - Schema chỉ đổi bằng migration mới, không sửa migration đã gộp.
-- Đổi API thì sửa `docs/contract.md` trước. Mock phải đúng hình dạng trong đó.
+- Đổi API thì sửa `docs/contract.md` trước.
 - Mọi route cần đăng nhập trừ `@Public()`. Route admin dùng `@Roles('admin')`. Lấy user bằng `@CurrentUser()`.
 - API của user luôn lọc theo `owner_id`, dữ liệu của người khác thì trả 404.
 - Admin chỉ xem metadata file. Không có API nào trả nội dung file cho admin.
