@@ -2,7 +2,7 @@
 
 ## Lệnh
 - `backend/`: `npm run start:dev`, `npm run build`, `npm run lint`, `npm test`, `npm run migration:run`
-- `frontend/`: `npm run dev`, `npm run build`
+- `frontend/`: `npm run dev`, `npm run build`, `npm run e2e` (Playwright)
 - Test cần PostgreSQL (`docker compose up -d --wait db`) và `TEST_DATABASE_URL` trỏ tới database `*_test`, bị xóa sạch mỗi lần chạy.
 
 ## Đọc trước khi làm

@@ -89,4 +89,17 @@ cd backend
 npm test
 ```
 
-Test xóa sạch database `dataflow_test`, không đụng tới `dataflow`.
+Test giao diện bằng Playwright. Cần `npm ci` ở cả `backend` và `frontend`. Lần đầu tải trình duyệt:
+
+```powershell
+cd frontend
+npx playwright install chromium
+```
+
+```powershell
+npm run e2e
+```
+
+Lệnh này tự build và chạy web app ở cổng 3100. Đăng nhập và các màn Admin dùng API thật. File, xử lý và báo lỗi của User còn dùng API giả trong `frontend/e2e/api-stub.ts`: có API thật nào thì xóa route đó.
+
+Cả hai loại test xóa sạch database `dataflow_test`, không đụng tới `dataflow`, và dùng chung database này nên đừng chạy cùng lúc.
