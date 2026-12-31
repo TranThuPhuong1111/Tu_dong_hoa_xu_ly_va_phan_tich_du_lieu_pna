@@ -10,6 +10,30 @@ export const esc = (value: unknown): string =>
 
 export const formatNumber = (n: number): string => Math.round(n).toLocaleString('vi-VN');
 
+/** VND in short form: 27,88 tỷ, 812,5 tr. */
+export const formatMoney = (n: number): string => {
+  const short = (value: number, digits: number): string =>
+    value.toLocaleString('vi-VN', { maximumFractionDigits: digits });
+  if (n >= 1e9) return `${short(n / 1e9, 2)} tỷ`;
+  if (n >= 1e6) return `${short(n / 1e6, 1)} tr`;
+  return formatNumber(n);
+};
+
+export const formatPercent = (n: number): string => n.toFixed(1).replace('.', ',');
+
+export const formatSize = (bytes: number): string => {
+  const [value, unit] = bytes >= 1024 ** 2 ? [bytes / 1024 ** 2, 'MB'] : [bytes / 1024, 'KB'];
+  return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ${unit}`;
+};
+
+export const formatDateTime = (iso: string): string => {
+  const date = new Date(iso);
+  return `${date.toLocaleDateString('vi-VN')} ${date.toTimeString().slice(0, 5)}`;
+};
+
+/** 2026-03 -> 03/2026 */
+export const formatMonth = (month: string): string => `${month.slice(5)}/${month.slice(0, 4)}`;
+
 /** Lowercases and strips Vietnamese diacritics, for matching and searching. */
 export const fold = (value: unknown): string =>
   String(value ?? '')

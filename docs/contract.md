@@ -4,7 +4,7 @@
 
 ## 1. Quy ước chung
 
-- Dấu ➕: API màn hình cần nhưng kế hoạch chưa có.
+- Dấu ➕: API màn hình cần nhưng kế hoạch chưa có. Dấu ✅: hai bên đã chốt ngày 31/12/2026.
 - Mọi đường dẫn có tiền tố `/api`. JSON dùng `camelCase`. Thời gian là ISO 8601 UTC. Tiền là số nguyên VND. Id là UUID.
 - Lỗi theo dạng mặc định của NestJS, `message` là câu tiếng Việt hiển thị thẳng cho người dùng:
   `{ "statusCode": 400, "message": "File vượt quá dung lượng cho phép.", "error": "Bad Request" }`
@@ -88,7 +88,9 @@ Admin **không** đọc `jobs.summary_json`, `job_files.column_map`, `files.stor
 
 Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc được luôn bị loại, đếm ở `baddate`.
 
-➕ `PATCH /jobs/{id}` với `{ "rules": { … } }` → `202`, chạy lại khi người dùng bật/tắt luật.
+➕ `PATCH /jobs/{id}` với `{ "rules": { … } }` → `202`, chạy lại khi người dùng bật/tắt luật
+
+✅ API chuyển `status` khỏi `done` **trước khi** trả `202`. Nhờ vậy lần `GET /jobs/{id}` ngay sau đó không đọc nhầm kết quả cũ.
 
 `GET /jobs/{id}` → frontend hỏi lại mỗi giây cho tới khi `status` là `done` hoặc `error`
 
@@ -152,6 +154,10 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 | `sep`, `bom` | Chỉ cho CSV: `,` hoặc `;`, và `1` hoặc `0` |
 
 - Giao diện còn có PDF, SQL, Markdown, SVG. Frontend tự tạo các loại này, dữ liệu lấy từ `format=json` và `analysis`.
+- ✅ `format=json` trả `{ "rows": [...] }`, mỗi dòng có đủ các trường như `GET /jobs/{id}/rows`.
+- ✅ `format=png` trả một file ZIP chứa 4 ảnh biểu đồ.
+- ✅ Số liệu tổng hợp (chỉ số, biểu đồ, nhận định) luôn bỏ dòng ngoại lai, kể cả khi `scope=all`. Tắt luật `outlier` thì không dòng nào bị gắn cờ, nên không có gì để bỏ.
+- Bảng dữ liệu theo bản HTML: `filtered` không có dòng ngoại lai, `all` giữ các dòng đó và gắn cờ `outlier`.
 - ➕ `POST /jobs/{id}/exports` với `{ "formats": ["pdf", "sql"] }` → `204`, ghi thêm vào `exported_formats`. Các định dạng tải qua `GET …/export` thì server tự ghi.
 - Ô bắt đầu bằng `=`, `+`, `-`, `@` phải được vô hiệu hóa trong CSV và Excel (task 5.3, TC-16). Phụ trách A cung cấp quy tắc, hai bên cùng áp dụng.
 
@@ -167,7 +173,7 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 
 ### Báo lỗi
 
-`POST /tickets`, `multipart/form-data`: `type`, `title` (tối đa 120 ký tự), `body`, `context` (có thể trống), `attachment` (ảnh, tùy chọn) → `201`, trả một phần tử như dưới đây
+`POST /tickets`, `multipart/form-data`: `type`, `title` (tối đa 120 ký tự), `body`, `context` (có thể trống), `attachment` (ảnh PNG, JPEG hoặc WebP, tùy chọn; không nhận SVG vì SVG chạy được mã) → `201`, trả một phần tử như dưới đây
 
 `GET /tickets` → báo lỗi của chính mình, mới nhất trước
 
@@ -198,8 +204,48 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 | `GET /auth/google`, `/auth/google/callback` | Chuyển hướng trình duyệt |
 | `POST /auth/forgot-password` | `{ email }` → luôn `204`, không để lộ email có tồn tại hay không |
 | `POST /auth/reset-password` | `{ token, password }` → `204`. `400` nếu link đã dùng hoặc quá 15 phút. Link có dạng `/?reset=<token>` |
-| `GET /admin/stats`, `GET /admin/users`, `PATCH /admin/users/{id}`, `GET /admin/files`, `GET /admin/tickets`, `PATCH /admin/tickets/{id}`, `GET /admin/audit-logs` | Pha 4 |
 
 User là `{ "id": "…", "email": "lan@demo.vn", "name": "Nguyễn Thị Lan", "role": "user" }`.
 
-Khi admin trả lời, `PATCH /admin/tickets/{id}` thêm một dòng vào `ticket_messages`, đặt `has_unread_reply = true` và cập nhật `updated_at`.
+### Quản trị
+
+Chỉ admin gọi được, user nhận `403`. Danh sách trả hết một lần, giao diện tự lọc và tìm. Ngày và tháng tính theo giờ Việt Nam.
+
+`GET /admin/stats` (`users`, `lockedUsers`, `activeUsers` chỉ đếm vai trò user, `activeUsers` là đăng nhập trong 7 ngày)
+
+```json
+{
+  "users": 8, "lockedUsers": 1, "activeUsers": 5,
+  "jobs": 24, "rows": 48210,
+  "openTickets": 3, "newTickets": 2,
+  "jobsByDay": [{ "date": "2027-01-02", "count": 4 }],
+  "usersByMonth": [{ "month": "2027-01", "count": 2 }],
+  "recentTickets": []
+}
+```
+
+`jobsByDay` luôn đủ 14 ngày, `usersByMonth` đủ 6 tháng, cũ trước, ngày trống là `0`. `recentTickets`: tối đa 4 báo lỗi chưa giải quyết, cùng dạng với `GET /admin/tickets`.
+
+`GET /admin/users`
+
+```json
+[{ "id": "…", "email": "lan@demo.vn", "name": "Nguyễn Thị Lan", "role": "user", "status": "active", "provider": "password", "createdAt": "2026-10-02T03:00:00Z", "lastLoginAt": null, "jobCount": 6 }]
+```
+
+`PATCH /admin/users/{id}` với `{ "status": "locked" }` hoặc `{ "role": "admin" }` → user sau khi đổi. Khóa thì xóa luôn các phiên của tài khoản đó. `400` nếu admin tự khóa hoặc tự đổi vai trò của mình, hoặc nếu kết quả là một admin đang bị khóa (phải gỡ quyền admin hoặc mở khóa trước).
+
+`GET /admin/files` → các lần xử lý của user, chỉ có metadata, `sizeBytes` là tổng các file
+
+```json
+[{ "id": "9c1f…", "createdAt": "2027-01-02T03:04:05Z", "user": { "id": "…", "name": "Nguyễn Thị Lan", "email": "lan@demo.vn" }, "files": ["Sales_HCM_2026.xlsx"], "sizeBytes": 84213, "rawRows": 1333, "cleanRows": 1270, "exportedFormats": ["xlsx"], "status": "done" }]
+```
+
+`GET /admin/tickets` → như `GET /tickets`, của mọi user, thêm `"user": { "name": "…", "email": "…" }`
+
+`PATCH /admin/tickets/{id}` với `{ "status": "resolved", "reply": "…" }`, có ít nhất một trường, `reply` tối đa 5000 ký tự → báo lỗi sau khi đổi. Có `reply` thì thêm một dòng vào `ticket_messages`, đặt `has_unread_reply = true` và cập nhật `updated_at`. Trả lời một báo lỗi `new` mà không gửi `status` thì báo lỗi chuyển sang `in_progress`.
+
+`GET /admin/audit-logs` → 200 dòng mới nhất, `actor` là `null` nếu chưa đăng nhập
+
+```json
+[{ "id": "812", "createdAt": "2027-01-02T03:04:05Z", "actor": "Ngô Quang Minh", "action": "user_lock", "target": "nam@demo.vn" }]
+```

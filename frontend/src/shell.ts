@@ -16,7 +16,7 @@ const CRUMBS: Record<View, string> = {
   a5: 'Quản trị / Nhật ký',
 };
 
-const initials = (name: string): string =>
+export const initials = (name: string): string =>
   name
     .split(' ')
     .filter(Boolean)
@@ -25,11 +25,26 @@ const initials = (name: string): string =>
     .join('')
     .toUpperCase();
 
+const renderers: Partial<Record<View, () => void>> = {};
+/** `render` runs every time the view is opened. */
+export const onShow = (view: View, render: () => void): void => {
+  renderers[view] = render;
+};
+
+/** The last of the three steps the user was on, sent along with a bug report. */
+let lastStep: View = '1';
+export const lastStepName = (): string => `Bước ${lastStep} – ${CRUMBS[lastStep]}`;
+
 export function show(view: View): void {
-  const target = document.getElementById(`v${view}`) ?? $('#vsoon');
-  $$('.view').forEach((el) => el.classList.toggle('on', el === target));
-  $$('.st').forEach((el) => el.classList.toggle('on', el.dataset.v === view));
+  if (view <= '3') lastStep = view;
+  $$('.view').forEach((el) => el.classList.toggle('on', el.id === `v${view}`));
+  $$('.st').forEach((el) => {
+    const step = el.dataset.v!;
+    el.classList.toggle('on', step === view);
+    el.classList.toggle('done', view <= '3' && step < view);
+  });
   $('#crumb').textContent = CRUMBS[view];
+  renderers[view]?.();
   window.scrollTo({ top: 0 });
 }
 
@@ -43,9 +58,13 @@ export function enterApp(user: User): void {
   $('#acAv').textContent = initials(user.name);
   $('#acName').textContent = user.name;
   $('#acMail').textContent = user.email;
+  lastStep = '1';
   show(admin ? 'a1' : '1');
 }
 
 export function initShell(): void {
   $$('.st').forEach((el) => (el.onclick = () => show(el.dataset.v as View)));
 }
+
+export const openDialog = (id: string): void => $(`#${id}`).classList.add('on');
+export const closeDialogs = (): void => $$('.modal').forEach((el) => el.classList.remove('on'));
