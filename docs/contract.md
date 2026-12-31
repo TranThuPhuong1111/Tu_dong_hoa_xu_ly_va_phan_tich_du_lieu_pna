@@ -1,0 +1,196 @@
+# Hợp đồng giữa Phụ trách A và Phụ trách B
+
+**Trạng thái: BẢN NHÁP, chờ Phụ trách B xác nhận.** Ai muốn đổi thì sửa file này trước, báo người kia, rồi mới sửa code.
+
+## 1. Quy ước chung
+
+- Dấu ➕: API màn hình cần nhưng kế hoạch chưa có.
+- Mọi đường dẫn có tiền tố `/api`. JSON dùng `camelCase`. Thời gian là ISO 8601 UTC. Tiền là số nguyên VND. Id là UUID.
+- Lỗi theo dạng mặc định của NestJS, `message` là câu tiếng Việt hiển thị thẳng cho người dùng:
+  `{ "statusCode": 400, "message": "File vượt quá dung lượng cho phép.", "error": "Bad Request" }`
+
+| Mã | Khi nào |
+|---|---|
+| 400 | Dữ liệu gửi lên sai |
+| 401 | Chưa đăng nhập hoặc phiên hết hạn |
+| 403 | Sai vai trò |
+| 404 | Không tồn tại **hoặc thuộc về người khác** (không để lộ là có tồn tại) |
+| 409 | Job chưa xử lý xong |
+| 413 / 415 | File quá lớn / sai loại |
+
+## 2. Xác thực dùng chung (Phụ trách A cung cấp ở Pha 2)
+
+Thay cho `get_current_user()` và `require_admin()` trong prompt gốc:
+
+```ts
+@Controller('jobs')            // mặc định MỌI route đều cần đăng nhập, trừ route có @Public()
+export class JobsController {
+  @Get(':id')
+  get(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.jobs.findOwned(id, user.id);   // WHERE id = ? AND owner_id = ?
+  }
+}
+// Route admin: @Roles('admin')
+// AuthUser = { id: string; email: string; name: string; role: 'user' | 'admin' }
+```
+
+- Mọi truy vấn của Phụ trách B phải lọc theo `owner_id = user.id`, kể cả với admin.
+- Chống CSRF được bật chung cho cả ứng dụng, Phụ trách B không phải làm gì thêm.
+- Ghi nhật ký bằng `AuditService.log(user.id, action, { targetType, targetId, targetLabel })` cho: xử lý file, xóa lịch sử, gửi báo lỗi.
+
+## 3. CSDL
+
+Xem [database.md](database.md). Admin đọc trực tiếp các cột sau, nên Phụ trách B cần luôn điền đủ:
+`files(owner_id, original_name, size_bytes, rows, created_at)`, `jobs(owner_id, status, raw_rows, clean_rows, exported_formats, created_at)`, `tickets`, `ticket_messages`.
+
+Admin **không** đọc `jobs.summary_json`, `job_files.column_map`, `files.storage_key`.
+
+## 4. API của Phụ trách B
+
+### Bước 1: Nhập dữ liệu
+
+➕ `POST /files`, `multipart/form-data`, mỗi lần một file ở trường `file` → `201`
+
+```json
+{
+  "id": "4b0e…",
+  "name": "Sales_HCM_2026.xlsx",
+  "sizeBytes": 84213,
+  "kind": "xls",
+  "format": "Excel · 1 sheet",
+  "rows": 1333,
+  "junkRows": 3,
+  "header": ["Order ID", "Order Date", "Product", "Category", "Qty", "Unit Price", "Customer", "Channel"],
+  "preview": [["SG00000", "03/14/2026", "iPhone 15", "Điện thoại", "1", "21,990,000", "KH0012", "Online"]],
+  "columnMap": { "order_id": 0, "date": 1, "product": 2, "category": 3, "quantity": 4, "unit_price": 5, "customer_id": 6, "channel": 7 },
+  "branch": "TP.HCM"
+}
+```
+
+- `kind`: `csv` hoặc `xls`. `preview`: tối đa 12 dòng, giá trị thô dạng chuỗi.
+- `columnMap`: tên cột chuẩn → vị trí cột trong `header`. Bắt buộc có `order_id`, `date`, `product`, `quantity`, `unit_price`.
+
+➕ `DELETE /files/{id}` → `204`
+
+### Bước 2: Làm sạch
+
+`POST /jobs` → `202 { "id": "9c1f…", "status": "queued" }`
+
+```json
+{
+  "files": [{ "fileId": "4b0e…", "branch": "TP.HCM", "columnMap": { "order_id": 0, "date": 1, "product": 2, "quantity": 4, "unit_price": 5 } }],
+  "rules": { "vmap": true, "missing": true, "fill": true, "nonpos": true, "dedupe": true, "outlier": true }
+}
+```
+
+Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc được luôn bị loại, đếm ở `baddate`.
+
+➕ `PATCH /jobs/{id}` với `{ "rules": { … } }` → `202`, chạy lại khi người dùng bật/tắt luật.
+
+`GET /jobs/{id}` → frontend hỏi lại mỗi giây cho tới khi `status` là `done` hoặc `error`
+
+```json
+{
+  "id": "9c1f…",
+  "status": "done",
+  "errorMessage": null,
+  "createdAt": "2027-01-02T03:04:05Z",
+  "files": [{ "id": "4b0e…", "name": "Sales_HCM_2026.xlsx", "branch": "TP.HCM" }],
+  "rules": { "vmap": true, "missing": true, "fill": true, "nonpos": true, "dedupe": true, "outlier": true },
+  "rawRows": 2870,
+  "cleanRows": 2693,
+  "ruleCounts": { "trim": 1210, "vmap": 1904, "missing": 61, "fill": 80, "nonpos": 30, "dedupe": 86, "outlier": 1, "baddate": 0 },
+  "diffs": [{ "column": "date", "before": "03/14/2026", "after": "14/03/2026", "file": "Sales_HCM_2026.xlsx" }]
+}
+```
+
+`diffs`: tối đa 2 ví dụ cho mỗi cột `date`, `unit_price`, `channel`, `category`, `customer_id`. Các số trong `ruleCounts` chỉ minh họa.
+
+➕ `GET /jobs/{id}/rows?q=&limit=60` → bảng "Dữ liệu sạch", `q` tìm theo mã đơn, sản phẩm, mã KH, không phân biệt dấu
+
+```json
+{
+  "total": 2693,
+  "rows": [{ "date": "2026-03-14", "order_id": "SG00000", "branch": "TP.HCM", "product": "iPhone 15", "category": "Điện thoại", "quantity": 1, "unit_price": 21990000, "revenue": 21990000, "customer_id": "KH0012", "channel": "Online", "source": "Sales_HCM_2026.xlsx", "outlier": false }]
+}
+```
+
+### Bước 3: Phân tích
+
+`GET /jobs/{id}/analysis?from=2026-10&branch=&category=&channel=` (mọi bộ lọc đều tùy chọn, dòng ngoại lai không được tính)
+
+```json
+{
+  "rows": 2692,
+  "fileCount": 3,
+  "outliersExcluded": true,
+  "filterOptions": { "months": ["2026-01", "2026-02"], "branches": ["Đà Nẵng", "Hà Nội", "TP.HCM"], "categories": ["Laptop"], "channels": ["Online", "Tại cửa hàng"] },
+  "kpi": { "revenue": 27880000000, "orders": 2600, "units": 4100, "averageOrder": 10723077, "customers": 180, "top20Share": 41.2 },
+  "months": ["2026-01", "2026-02"],
+  "revenueByMonth": [{ "branch": "Hà Nội", "values": [812000000, 790000000] }],
+  "revenueByCategory": [{ "name": "Laptop", "revenue": 12100000000 }],
+  "topProducts": [{ "name": "MacBook Air M3", "revenue": 5400000000 }],
+  "channelsByBranch": [{ "branch": "Hà Nội", "values": { "Online": 4100000000, "Tại cửa hàng": 3900000000 } }],
+  "insights": ["**TP.HCM** dẫn đầu với 46,1% doanh thu."]
+}
+```
+
+- `filterOptions` tính trên toàn bộ dữ liệu sạch, không đổi theo bộ lọc. `topProducts` tối đa 8.
+- `insights` là văn bản thuần, chỉ dùng `**…**` để in đậm, không chứa HTML. Tên lấy từ file của người dùng nên frontend sẽ escape.
+
+### Xuất báo cáo
+
+`GET /jobs/{id}/export?format=xlsx|csv|json|html|docx|pptx|parquet|png|zip` → nội dung file, có `Content-Disposition`
+
+| Tham số | Giá trị |
+|---|---|
+| `scope` | `filtered` (mặc định, kèm `from`, `branch`, `category`, `channel`) hoặc `all` |
+| `name` | Tên file, mặc định `bao_cao_doanh_thu` |
+| `sep`, `bom` | Chỉ cho CSV: `,` hoặc `;`, và `1` hoặc `0` |
+
+- Giao diện còn có PDF, SQL, Markdown, SVG. Frontend tự tạo các loại này, dữ liệu lấy từ `format=json` và `analysis`.
+- ➕ `POST /jobs/{id}/exports` với `{ "formats": ["pdf", "sql"] }` → `204`, ghi thêm vào `exported_formats`. Các định dạng tải qua `GET …/export` thì server tự ghi.
+- Ô bắt đầu bằng `=`, `+`, `-`, `@` phải được vô hiệu hóa trong CSV và Excel (task 5.3, TC-16). Phụ trách A cung cấp quy tắc, hai bên cùng áp dụng.
+
+### Lịch sử
+
+`GET /me/jobs?q=` → mới nhất trước
+
+```json
+[{ "id": "9c1f…", "createdAt": "2027-01-02T03:04:05Z", "files": ["Sales_HCM_2026.xlsx"], "rawRows": 1333, "cleanRows": 1270, "revenue": 13200000000, "exportedFormats": ["xlsx", "html"], "status": "done" }]
+```
+
+➕ `DELETE /jobs/{id}` → `204`
+
+### Báo lỗi
+
+`POST /tickets`, `multipart/form-data`: `type`, `title` (tối đa 120 ký tự), `body`, `context` (có thể trống), `attachment` (ảnh, tùy chọn) → `201`, trả một phần tử như dưới đây
+
+`GET /tickets` → báo lỗi của chính mình, mới nhất trước
+
+```json
+[{
+  "id": "77aa…", "number": 100, "type": "file", "title": "File Excel có 3 sheet chỉ đọc được 2",
+  "status": "in_progress", "context": "Bước 1 · Edge 131 · ton_kho_12.xlsx", "hasAttachment": false, "hasUnreadReply": true,
+  "createdAt": "2027-01-02T03:04:05Z",
+  "messages": [
+    { "author": "Lê Hoàng Nam", "fromAdmin": false, "body": "Sheet thứ 3 không thấy.", "createdAt": "2027-01-02T03:04:05Z" },
+    { "author": "Ngô Quang Minh", "fromAdmin": true, "body": "Mình đang kiểm tra.", "createdAt": "2027-01-02T05:00:00Z" }
+  ]
+}]
+```
+
+- ➕ `POST /tickets/{id}/seen` → `204`, đặt `has_unread_reply = false`.
+- ➕ `GET /tickets/{id}/attachment` → ảnh. Chủ báo lỗi và admin xem được.
+
+## 5. API của Phụ trách A
+
+| API | Ghi chú |
+|---|---|
+| `GET /health` | Đã có |
+| `POST /auth/register`, `/auth/login`, `/auth/logout`, `GET /auth/me` | Pha 2 |
+| `GET /auth/google`, `/auth/google/callback` | Pha 3 |
+| `POST /auth/forgot-password`, `/auth/reset-password` | Pha 3 |
+| `GET /admin/stats`, `GET /admin/users`, `PATCH /admin/users/{id}`, `GET /admin/files`, `GET /admin/tickets`, `PATCH /admin/tickets/{id}`, `GET /admin/audit-logs` | Pha 4 |
+
+Khi admin trả lời, `PATCH /admin/tickets/{id}` thêm một dòng vào `ticket_messages`, đặt `has_unread_reply = true` và cập nhật `updated_at`.
