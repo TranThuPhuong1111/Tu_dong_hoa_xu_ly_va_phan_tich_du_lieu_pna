@@ -8,3 +8,12 @@ if (!new URL(url).pathname.endsWith('_test')) {
   );
 }
 process.env.DATABASE_URL = url;
+
+// Whatever .env says, tests never reach a real mail server.
+Object.assign(process.env, {
+  SMTP_HOST: '127.0.0.1',
+  SMTP_PORT: '1',
+  SMTP_USER: '',
+  SMTP_PASS: '',
+  MAIL_FROM: 'test@demo.vn',
+});

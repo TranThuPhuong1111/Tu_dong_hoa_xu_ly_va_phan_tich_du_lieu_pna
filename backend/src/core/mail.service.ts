@@ -17,10 +17,8 @@ export class MailService {
   async send(mail: Mail): Promise<void> {
     if (this.transport) {
       await this.transport.sendMail(mail);
-    } else if (process.env.NODE_ENV === 'production') {
-      throw new Error('Chưa cấu hình SMTP_HOST trong .env.');
     } else {
-      // Lets developers follow the links without a mail account.
+      // Development only, see createSmtpTransport. Lets developers follow the links.
       this.logger.warn(
         `Chưa cấu hình SMTP, email không được gửi đi.\nTới: ${mail.to}\n${mail.subject}\n\n${mail.text}`,
       );
@@ -30,7 +28,20 @@ export class MailService {
   private createSmtpTransport() {
     const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM } =
       process.env;
-    if (!SMTP_HOST) return null;
+    if (!SMTP_HOST) {
+      // Mails hold password reset links. Anywhere but development, a missing or mistyped
+      // NODE_ENV included, stop at startup rather than let one reach the log.
+      if (process.env.NODE_ENV === 'development') return null;
+      throw new Error(
+        'Thiếu SMTP_HOST trong .env nên không gửi được email. Máy dev không có SMTP thì đặt NODE_ENV=development.',
+      );
+    }
+    if (!MAIL_FROM && !SMTP_USER) {
+      throw new Error('Thiếu MAIL_FROM (địa chỉ người gửi) trong .env.');
+    }
+    if (SMTP_USER && !SMTP_PASS) {
+      throw new Error('Có SMTP_USER nhưng thiếu SMTP_PASS trong .env.');
+    }
     const port = Number(SMTP_PORT || 587);
     const secure = port === TLS_FROM_START_PORT;
     return createTransport(
