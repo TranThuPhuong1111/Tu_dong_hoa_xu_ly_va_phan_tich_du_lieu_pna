@@ -3,7 +3,7 @@
     "ui-ux-pro-max@ui-ux-pro-max-skill": true,
     "claude-code-setup@claude-plugins-official": true,
     "unslop@heydamir": true,
-    "claude-seo@agricidaniel-claude-seo": true,
+    "claude-seo@agricidaniel-claude-seo": false,
     "egm@egm": true
   },
   "extraKnownMarketplaces": {
