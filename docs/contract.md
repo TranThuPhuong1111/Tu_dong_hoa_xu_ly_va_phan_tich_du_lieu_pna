@@ -88,7 +88,7 @@ Admin **không** đọc `jobs.summary_json`, `job_files.column_map`, `files.stor
 
 Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc được luôn bị loại, đếm ở `baddate`.
 
-➕ `PATCH /jobs/{id}` với `{ "rules": { … } }` → `202`, chạy lại khi người dùng bật/tắt luật.
+➕ `PATCH /jobs/{id}` với `{ "rules": { … } }` → `202`, chạy lại khi người dùng bật/tắt luật. `status` phải chuyển khỏi `done` trước khi trả `202`, nếu không giao diện sẽ đọc nhầm kết quả cũ.
 
 `GET /jobs/{id}` → frontend hỏi lại mỗi giây cho tới khi `status` là `done` hoặc `error`
 
@@ -152,6 +152,8 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 | `sep`, `bom` | Chỉ cho CSV: `,` hoặc `;`, và `1` hoặc `0` |
 
 - Giao diện còn có PDF, SQL, Markdown, SVG. Frontend tự tạo các loại này, dữ liệu lấy từ `format=json` và `analysis`.
+- `json` trả `{ "rows": [...] }`, mỗi dòng có đủ các trường như `GET /jobs/{id}/rows`. `png` trả một file ZIP chứa 4 ảnh biểu đồ.
+- Số liệu tổng hợp luôn bỏ dòng ngoại lai, kể cả khi `scope=all`. Bảng dữ liệu vẫn giữ các dòng đó, có cờ.
 - ➕ `POST /jobs/{id}/exports` với `{ "formats": ["pdf", "sql"] }` → `204`, ghi thêm vào `exported_formats`. Các định dạng tải qua `GET …/export` thì server tự ghi.
 - Ô bắt đầu bằng `=`, `+`, `-`, `@` phải được vô hiệu hóa trong CSV và Excel (task 5.3, TC-16). Phụ trách A cung cấp quy tắc, hai bên cùng áp dụng.
 
@@ -167,7 +169,7 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 
 ### Báo lỗi
 
-`POST /tickets`, `multipart/form-data`: `type`, `title` (tối đa 120 ký tự), `body`, `context` (có thể trống), `attachment` (ảnh, tùy chọn) → `201`, trả một phần tử như dưới đây
+`POST /tickets`, `multipart/form-data`: `type`, `title` (tối đa 120 ký tự), `body`, `context` (có thể trống), `attachment` (ảnh PNG, JPEG hoặc WebP, tùy chọn; không nhận SVG vì SVG chạy được mã) → `201`, trả một phần tử như dưới đây
 
 `GET /tickets` → báo lỗi của chính mình, mới nhất trước
 
