@@ -12,6 +12,7 @@ import { User } from '../users/user.entity.js';
 import type { AuthUser } from './decorators.js';
 import type { LoginDto, RegisterDto } from './dto.js';
 import { LoginAttemptsService } from './login-attempts.service.js';
+import { assertHardToGuess } from './password-policy.js';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -33,6 +34,7 @@ export class AuthService {
   ) {}
 
   async register({ name, email, password }: RegisterDto): Promise<AuthUser> {
+    assertHardToGuess(password, email);
     const passwordHash = await hash(password);
     try {
       const { identifiers } = await this.users.insert({

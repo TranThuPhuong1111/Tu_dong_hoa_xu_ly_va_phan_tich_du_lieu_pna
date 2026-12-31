@@ -15,7 +15,9 @@
     "lint": "oxlint src/ test/",
     "test": "vitest run",
     "migration:run": "npm run build && typeorm migration:run -d dist/database/data-source.js",
-    "migration:revert": "npm run build && typeorm migration:revert -d dist/database/data-source.js"
+    "migration:revert": "npm run build && typeorm migration:revert -d dist/database/data-source.js",
+    "db:backup": "node scripts/db.mjs backup",
+    "db:restore": "node scripts/db.mjs restore"
   },
   "dependencies": {
     "@nestjs/common": "^12.8.0",
@@ -32,7 +34,7 @@
     "typeorm": "^1.1.4"
   },
   "devDependencies": {
-    "@nestjs/cli": "12.0.11",
+    "@nestjs/cli": "^12.1.0",
     "@nestjs/schematics": "^12.1.0",
     "@nestjs/testing": "^12.8.0",
     "@types/express": "^5.0.6",
@@ -45,5 +47,8 @@
     "typescript": "^6.0.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "minimatch": "^11.0.31"
   }
 }

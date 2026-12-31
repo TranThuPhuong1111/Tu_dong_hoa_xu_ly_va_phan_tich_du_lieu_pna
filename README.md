@@ -44,6 +44,25 @@ Tải lại trang để vào màn quản trị.
 2. Điền vào `.env`: `SMTP_HOST=smtp.gmail.com`, `SMTP_USER` là địa chỉ Gmail, `SMTP_PASS` là mật khẩu ứng dụng.
 3. Chạy lại backend.
 
+## Sao lưu và khôi phục CSDL
+
+Chạy trong `backend`, khi container `db` đang bật:
+
+```powershell
+npm run db:backup                # tạo file trong thư mục backups
+```
+
+```powershell
+npm run db:restore               # xem các bản đang có
+npm run db:restore <tên file>    # tắt backend trước
+npm run migration:run            # rồi bật lại backend
+```
+
+- Khôi phục không xóa dữ liệu hiện tại: database cũ được đổi tên thành `dataflow_before_<ngày giờ>`. Kiểm tra xong thì tự xóa bằng lệnh `docker compose exec db dropdb -U dataflow <tên database>`.
+- Mọi người phải đăng nhập lại sau khi khôi phục, vì phiên đăng nhập không được sao lưu.
+- File sao lưu có tên, email và hash mật khẩu của người dùng. Git đã bỏ qua thư mục `backups`. Hãy chép file ra ổ đĩa khác và cất ở nơi chỉ người quản trị mở được.
+- Bản sao lưu chỉ có CSDL, chưa gồm các file người dùng tải lên trong thư mục `storage`.
+
 ## Test
 
 ```powershell

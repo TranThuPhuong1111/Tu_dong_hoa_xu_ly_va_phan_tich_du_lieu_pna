@@ -1,14 +1,15 @@
-import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/core/configure-app.js';
 
-const PASSWORD = 'matkhau1';
+const PASSWORD = 'lan-hoa-sen';
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 describe('admin', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let db: DataSource;
   /** Cookies and ids of one admin and two users, made fresh for every test. */
   let admin: { id: string; cookie: string };
@@ -85,7 +86,7 @@ describe('admin', () => {
       imports: [AppModule],
     }).compile();
     app = moduleRef.createNestApplication();
-    app.setGlobalPrefix('api');
+    configureApp(app);
     await app.init();
     db = app.get(DataSource);
     await db.dropDatabase();

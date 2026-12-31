@@ -230,3 +230,6 @@ dist/
 # File người dùng tải lên
 /storage/
 !/frontend/src/lib/
+
+# Bản sao lưu CSDL, có dữ liệu cá nhân
+/backups/

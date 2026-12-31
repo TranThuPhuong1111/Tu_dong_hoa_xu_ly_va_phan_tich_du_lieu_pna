@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createTransport } from 'nodemailer';
+import { isDevelopment } from './env.js';
 
 const TLS_FROM_START_PORT = 465;
 
@@ -29,9 +30,8 @@ export class MailService {
     const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM } =
       process.env;
     if (!SMTP_HOST) {
-      // Mails hold password reset links. Anywhere but development, a missing or mistyped
-      // NODE_ENV included, stop at startup rather than let one reach the log.
-      if (process.env.NODE_ENV === 'development') return null;
+      // Mails hold password reset links. Stop at startup rather than let one reach the log.
+      if (isDevelopment()) return null;
       throw new Error(
         'Thiếu SMTP_HOST trong .env nên không gửi được email. Máy dev không có SMTP thì đặt NODE_ENV=development.',
       );

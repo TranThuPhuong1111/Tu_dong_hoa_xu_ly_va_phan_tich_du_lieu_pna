@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/core/configure-app.js';
 import { CurrentUser, Roles, type AuthUser } from '../src/auth/decorators.js';
 import { clientKey } from '../src/auth/login-attempts.service.js';
 import { MailService, type Mail } from '../src/core/mail.service.js';
@@ -26,7 +27,7 @@ class ProbeController {
 const LAN = {
   name: 'Nguyễn Thị Lan',
   email: 'lan@demo.vn',
-  password: 'matkhau1',
+  password: 'lan-hoa-sen',
 };
 
 describe('auth', () => {
@@ -61,7 +62,7 @@ describe('auth', () => {
       .useValue({ send })
       .compile();
     app = moduleRef.createNestApplication();
-    app.setGlobalPrefix('api');
+    configureApp(app);
     // Lets tests choose the caller's IP address with X-Forwarded-For.
     app.set('trust proxy', 1);
     await app.init();
@@ -82,7 +83,7 @@ describe('auth', () => {
       const res = await post('register', {
         name: '  Trần Minh Đức ',
         email: ' Duc@Demo.vn ',
-        password: 'matkhau1',
+        password: 'lan-hoa-sen',
       }).expect(201);
       expect(res.body).toEqual({
         id: expect.any(String),
@@ -131,8 +132,8 @@ describe('auth', () => {
       [{ name: 'a\0b' }, 'Họ tên không hợp lệ.'],
       [{ email: 'abc' }, 'Email không hợp lệ.'],
       [{ email: { $ne: 1 } }, 'Email không hợp lệ.'],
-      [{ password: '12345' }, 'Mật khẩu từ 6 đến 128 ký tự.'],
-      [{ password: 'x'.repeat(129) }, 'Mật khẩu từ 6 đến 128 ký tự.'],
+      [{ password: 'bay-ky7' }, 'Mật khẩu từ 8 đến 128 ký tự.'],
+      [{ password: 'x'.repeat(129) }, 'Mật khẩu từ 8 đến 128 ký tự.'],
     ])('rejects %o', async (change, message) => {
       const res = await post('register', {
         ...LAN,
@@ -187,7 +188,7 @@ describe('auth', () => {
       );
       await post('login', {
         identifier: 'g@demo.vn',
-        password: 'matkhau1',
+        password: 'lan-hoa-sen',
       }).expect(401);
     });
 
@@ -305,10 +306,10 @@ describe('auth', () => {
       await post('forgot-password', { email: LAN.email }).expect(204);
       await vi.waitFor(() => expect(send).toHaveBeenCalled());
       const token = /reset=([\w-]+)/.exec(send.mock.lastCall![0].text)![1];
-      await post('reset-password', { token, password: 'matkhaumoi' }).expect(
+      await post('reset-password', { token, password: 'hoa-sen-moi' }).expect(
         204,
       );
-      await tryLogin('matkhaumoi', STRANGER).expect(200);
+      await tryLogin('hoa-sen-moi', STRANGER).expect(200);
     });
 
     it.each([
@@ -325,7 +326,7 @@ describe('auth', () => {
   });
 
   describe('password reset', () => {
-    const NEW_PASSWORD = 'matkhaumoi';
+    const NEW_PASSWORD = 'hoa-sen-moi';
     const BAD_LINK = 'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.';
     const mailCount = (count: number) =>
       vi.waitFor(() => expect(send).toHaveBeenCalledTimes(count));
@@ -446,13 +447,93 @@ describe('auth', () => {
       const token = await requestToken();
       const weak = await post('reset-password', {
         token,
-        password: '12345',
+        password: 'bay-ky7',
       }).expect(400);
-      expect(weak.body.message).toBe('Mật khẩu từ 6 đến 128 ký tự.');
+      expect(weak.body.message).toBe('Mật khẩu từ 8 đến 128 ký tự.');
       // The link survives a typo.
       await post('reset-password', { token, password: NEW_PASSWORD }).expect(
         204,
       );
+    });
+  });
+
+  describe('password policy', () => {
+    const register = (password: string) =>
+      post('register', { name: 'Đức', email: 'hoangduc@demo.vn', password });
+
+    it.each([
+      '12345678',
+      'MatKhau123',
+      'aaaaaaaa',
+      'hoangduc',
+      'hoangduc@demo.vn',
+    ])('refuses "%s"', async (password) => {
+      const res = await register(password).expect(400);
+      expect(res.body.message).toBe(
+        'Mật khẩu quá dễ đoán. Hãy chọn mật khẩu khác.',
+      );
+    });
+
+    it('accepts 8 characters that are hard to guess', () =>
+      register('tim-7cay').expect(201));
+
+    it('applies to a password reset, without using up the link', async () => {
+      await post('forgot-password', { email: LAN.email }).expect(204);
+      await vi.waitFor(() => expect(send).toHaveBeenCalled());
+      const token = /reset=([\w-]+)/.exec(send.mock.lastCall![0].text)![1];
+      const cookie = await login();
+      await post('reset-password', { token, password: 'lan@demo.vn' }).expect(
+        400,
+      );
+      await get('auth/me', cookie).expect(200);
+      await post('reset-password', { token, password: 'tim-7-cay' }).expect(
+        204,
+      );
+    });
+  });
+
+  describe('requests from other websites', () => {
+    const loginFrom = (headers: Record<string, string>) =>
+      post('login', { identifier: LAN.email, password: LAN.password }).set(
+        headers,
+      );
+
+    it('refuses a login form on another website', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .type('form')
+        .set('Sec-Fetch-Site', 'cross-site')
+        .send({ identifier: LAN.email, password: LAN.password })
+        .expect(403);
+      expect(res.body.message).toBe(
+        'Yêu cầu bị từ chối vì được gửi từ một trang web khác.',
+      );
+      expect(res.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('refuses subdomains, and other origins in browsers without Sec-Fetch-Site', async () => {
+      await loginFrom({ 'Sec-Fetch-Site': 'same-site' }).expect(403);
+      await loginFrom({ Origin: 'https://evil.example' }).expect(403);
+      await loginFrom({ Origin: 'null' }).expect(403);
+    });
+
+    it('refuses to act on a session from another website', async () => {
+      const cookie = await login();
+      await post('logout', {}, cookie)
+        .set('Sec-Fetch-Site', 'cross-site')
+        .expect(403);
+      await get('auth/me', cookie).expect(200);
+    });
+
+    it('accepts its own pages, and lets links from elsewhere open it', async () => {
+      await loginFrom({ 'Sec-Fetch-Site': 'same-origin' }).expect(200);
+      await loginFrom({ Origin: 'http://a.vn:81', Host: 'a.vn:81' }).expect(
+        200,
+      );
+      await loginFrom({ Origin: 'https://web.demo.vn' }).expect(200);
+      await get('auth/me', await login())
+        .set('Sec-Fetch-Site', 'cross-site')
+        .expect(200);
     });
   });
 
@@ -462,6 +543,7 @@ describe('auth', () => {
       const short = cookieOf(await post('login', body));
       expect(short).toContain('HttpOnly');
       expect(short).toContain('SameSite=Lax');
+      expect(short).toContain('Secure');
       expect(short).not.toContain('Expires');
       const long = cookieOf(await post('login', { ...body, remember: true }));
       const days =
