@@ -8,7 +8,7 @@ import {
   Matches,
 } from 'class-validator';
 
-const MIN_PASSWORD = 6;
+const MIN_PASSWORD = 8;
 // Hashing cost grows with the input, so its length needs a ceiling.
 const MAX_PASSWORD = 128;
 // PostgreSQL text cannot hold NUL, and no name or email needs control characters.

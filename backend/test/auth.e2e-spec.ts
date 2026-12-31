@@ -131,8 +131,8 @@ describe('auth', () => {
       [{ name: 'a\0b' }, 'Họ tên không hợp lệ.'],
       [{ email: 'abc' }, 'Email không hợp lệ.'],
       [{ email: { $ne: 1 } }, 'Email không hợp lệ.'],
-      [{ password: '12345' }, 'Mật khẩu từ 6 đến 128 ký tự.'],
-      [{ password: 'x'.repeat(129) }, 'Mật khẩu từ 6 đến 128 ký tự.'],
+      [{ password: 'bay-ky7' }, 'Mật khẩu từ 8 đến 128 ký tự.'],
+      [{ password: 'x'.repeat(129) }, 'Mật khẩu từ 8 đến 128 ký tự.'],
     ])('rejects %o', async (change, message) => {
       const res = await post('register', {
         ...LAN,
@@ -446,9 +446,9 @@ describe('auth', () => {
       const token = await requestToken();
       const weak = await post('reset-password', {
         token,
-        password: '12345',
+        password: 'bay-ky7',
       }).expect(400);
-      expect(weak.body.message).toBe('Mật khẩu từ 6 đến 128 ký tự.');
+      expect(weak.body.message).toBe('Mật khẩu từ 8 đến 128 ký tự.');
       // The link survives a typo.
       await post('reset-password', { token, password: NEW_PASSWORD }).expect(
         204,
@@ -461,7 +461,7 @@ describe('auth', () => {
       post('register', { name: 'Đức', email: 'hoangduc@demo.vn', password });
 
     it.each([
-      '123456',
+      '12345678',
       'MatKhau123',
       'aaaaaaaa',
       'hoangduc',
@@ -473,8 +473,8 @@ describe('auth', () => {
       );
     });
 
-    it('accepts a password that is hard to guess', () =>
-      register('tim-7-cay').expect(201));
+    it('accepts 8 characters that are hard to guess', () =>
+      register('tim-7cay').expect(201));
 
     it('applies to a password reset, without using up the link', async () => {
       await post('forgot-password', { email: LAN.email }).expect(204);

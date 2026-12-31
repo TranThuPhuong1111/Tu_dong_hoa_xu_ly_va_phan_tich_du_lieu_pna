@@ -5,7 +5,7 @@ import type { User } from '../api/types';
 import { $, $$, errorMessage, toast } from '../lib/dom';
 import { closeDialogs, enterApp, openDialog } from '../shell';
 
-const MIN_PASSWORD = 6;
+const MIN_PASSWORD = 8;
 const isEmail = (value: string): boolean => /^\S+@\S+\.\S+$/.test(value);
 const input = (selector: string) => $<HTMLInputElement>(selector);
 

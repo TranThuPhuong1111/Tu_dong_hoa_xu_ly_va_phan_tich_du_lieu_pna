@@ -56,7 +56,7 @@ Mọi dữ liệu qua đường 1 đều phải kiểm tra lại ở backend. Fi
 | A07 Xác thực | Cao | Không lộ email tồn tại khi đăng nhập hoặc quên mật khẩu | ✅ | `auth.e2e-spec.ts`. `/auth/register` vẫn báo email đã đăng ký, chấp nhận để người dùng hiểu lỗi |
 | | Cao | Cookie `HttpOnly`, `SameSite=Lax`, `Secure` ở mọi nơi trừ máy dev | ✅ | `session-cookie.ts` |
 | | Cao | Khóa tài khoản hoặc đổi mật khẩu thì mọi phiên bị đăng xuất | ✅ | `admin.e2e-spec.ts`, `auth.e2e-spec.ts` |
-| | Trung bình | Chính sách mật khẩu | ✅ 5.5 | 6 đến 128 ký tự như giao diện đã duyệt, từ chối mật khẩu phổ biến và mật khẩu trùng email |
+| | Trung bình | Chính sách mật khẩu | ✅ 5.5 | 8 đến 128 ký tự, từ chối mật khẩu phổ biến và mật khẩu trùng email |
 | A08 Toàn vẹn | Trung bình | Cài thư viện theo lockfile, CI chạy lint, build và test | ✅ | `.github/workflows/ci.yml` |
 | A09 Nhật ký | Trung bình | Ghi đăng nhập, khóa tạm, bị từ chối, thao tác của admin | ✅ | `auth.e2e-spec.ts`, `admin.e2e-spec.ts` |
 | | Trung bình | Ghi xử lý file, xóa file, gửi báo lỗi | ⬜ | Phụ trách B gọi `AuditService` |

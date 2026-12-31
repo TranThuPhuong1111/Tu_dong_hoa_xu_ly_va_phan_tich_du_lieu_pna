@@ -197,7 +197,7 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 | API | Ghi chú |
 |---|---|
 | `GET /health` | Đã có |
-| `POST /auth/register` | `{ name, email, password }` → `201` User và đăng nhập luôn. `409` nếu trùng email, `400` nếu mật khẩu quá dễ đoán |
+| `POST /auth/register` | `{ name, email, password }` → `201` User và đăng nhập luôn. `409` nếu trùng email, `400` nếu mật khẩu ngắn hơn 8 ký tự hoặc quá dễ đoán |
 | `POST /auth/login` | `{ identifier, password, remember }` → User. `401` sai thông tin, `403` tài khoản bị admin khóa, `429` khi cùng một địa chỉ IP nhập sai 5 lần liên tiếp cho cùng một tài khoản: chờ 15 phút, kể cả khi lần sau nhập đúng. Người dùng ở IP khác không bị ảnh hưởng. Email không tồn tại cũng bị giới hạn y như vậy |
 | `POST /auth/logout` | `204` |
 | `GET /auth/me` | User, `401` nếu chưa đăng nhập |
