@@ -37,6 +37,8 @@ export class AuthService {
         name,
         email,
         passwordHash,
+        // Registering also logs the person in.
+        lastLoginAt: new Date(),
       });
       return { id: identifiers[0].id as string, email, name, role: 'user' };
     } catch (error) {

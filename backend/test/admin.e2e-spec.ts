@@ -209,7 +209,7 @@ describe('admin', () => {
         status: 'active',
         provider: 'password',
         createdAt: expect.any(String),
-        lastLoginAt: null,
+        lastLoginAt: expect.any(String),
         jobCount: 1,
       });
       expect(
