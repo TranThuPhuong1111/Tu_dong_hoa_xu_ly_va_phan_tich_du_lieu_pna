@@ -232,7 +232,7 @@ Chỉ admin gọi được, user nhận `403`. Danh sách trả hết một lầ
 [{ "id": "…", "email": "lan@demo.vn", "name": "Nguyễn Thị Lan", "role": "user", "status": "active", "provider": "password", "createdAt": "2026-10-02T03:00:00Z", "lastLoginAt": null, "jobCount": 6 }]
 ```
 
-`PATCH /admin/users/{id}` với `{ "status": "locked" }` hoặc `{ "role": "admin" }` → user sau khi đổi. Khóa thì xóa luôn các phiên của tài khoản đó. `400` nếu admin tự khóa hoặc tự đổi vai trò của mình.
+`PATCH /admin/users/{id}` với `{ "status": "locked" }` hoặc `{ "role": "admin" }` → user sau khi đổi. Khóa thì xóa luôn các phiên của tài khoản đó. `400` nếu admin tự khóa hoặc tự đổi vai trò của mình, hoặc nếu kết quả là một admin đang bị khóa (phải gỡ quyền admin hoặc mở khóa trước).
 
 `GET /admin/files` → các lần xử lý của user, chỉ có metadata, `sizeBytes` là tổng các file
 
@@ -242,7 +242,7 @@ Chỉ admin gọi được, user nhận `403`. Danh sách trả hết một lầ
 
 `GET /admin/tickets` → như `GET /tickets`, của mọi user, thêm `"user": { "name": "…", "email": "…" }`
 
-`PATCH /admin/tickets/{id}` với `{ "status": "resolved", "reply": "…" }`, có ít nhất một trường → báo lỗi sau khi đổi. Có `reply` thì thêm một dòng vào `ticket_messages`, đặt `has_unread_reply = true` và cập nhật `updated_at`. Trả lời một báo lỗi `new` mà không gửi `status` thì báo lỗi chuyển sang `in_progress`.
+`PATCH /admin/tickets/{id}` với `{ "status": "resolved", "reply": "…" }`, có ít nhất một trường, `reply` tối đa 5000 ký tự → báo lỗi sau khi đổi. Có `reply` thì thêm một dòng vào `ticket_messages`, đặt `has_unread_reply = true` và cập nhật `updated_at`. Trả lời một báo lỗi `new` mà không gửi `status` thì báo lỗi chuyển sang `in_progress`.
 
 `GET /admin/audit-logs` → 200 dòng mới nhất, `actor` là `null` nếu chưa đăng nhập
 

@@ -8,7 +8,12 @@ export type AuditAction =
   | 'access_denied'
   | 'job_create'
   | 'job_delete'
-  | 'ticket_create';
+  | 'ticket_create'
+  | 'user_lock'
+  | 'user_unlock'
+  | 'user_role'
+  | 'ticket_status'
+  | 'ticket_reply';
 
 @Entity('audit_logs')
 export class AuditLog {
