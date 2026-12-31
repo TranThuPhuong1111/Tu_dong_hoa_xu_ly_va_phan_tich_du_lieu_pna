@@ -1,5 +1,8 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/core/configure-app.js';
@@ -7,16 +10,22 @@ import { appOrigin } from '../src/core/env.js';
 
 describe('server configuration', () => {
   let app: NestExpressApplication;
+  const pages = mkdtempSync(join(tmpdir(), 'pages-'));
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
+    writeFileSync(join(pages, 'index.html'), '<title>Trang chủ</title>');
+    vi.stubEnv('FRONTEND_DIR', pages);
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
   });
-  afterAll(() => app.close());
+  afterAll(async () => {
+    await app.close();
+    rmSync(pages, { recursive: true });
+  });
   afterEach(() => vi.unstubAllEnvs());
 
   // An error answer too, not only a successful one.
@@ -40,6 +49,14 @@ describe('server configuration', () => {
       expect(headers['x-powered-by']).toBeUndefined();
     },
   );
+
+  it('serves the frontend with the same headers', async () => {
+    const res = await request(app.getHttpServer()).get('/').expect(200);
+    expect(res.text).toContain('Trang chủ');
+    expect(res.headers['content-security-policy']).toBeDefined();
+    // Browsers ask again every time, so a new version shows up at once.
+    expect(res.headers['cache-control']).toBe('public, max-age=0');
+  });
 
   it('leaves HSTS out in development', async () => {
     vi.stubEnv('NODE_ENV', 'development');

@@ -34,6 +34,15 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up -d --build --wait
+      - run: curl -fsS http://localhost:3000/api/health && curl -fsS http://localhost:3000/ | grep -q '<title>'
+      - if: failure()
+        run: docker compose logs
   frontend:
     runs-on: ubuntu-latest
     defaults:
