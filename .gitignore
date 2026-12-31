@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# File người dùng tải lên
+/storage/
+!/frontend/src/lib/

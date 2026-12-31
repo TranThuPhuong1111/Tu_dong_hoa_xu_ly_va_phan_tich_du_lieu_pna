@@ -1,0 +1,5 @@
+/* Phần thêm so với bản HTML: tên dự án dài hơn "DataFlow" nên phải xuống dòng. */
+.brand>span{font-size:13px;line-height:1.35}
+.brand .role-badge{display:inline-block;line-height:1.5}
+.lg-brand .brand>span{font-size:16px}
+.brand .logo{flex:0 0 auto}
