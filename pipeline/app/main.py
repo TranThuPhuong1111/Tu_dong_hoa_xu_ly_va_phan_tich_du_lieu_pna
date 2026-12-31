@@ -1,9 +1,12 @@
 """Internal HTTP service. Only the NestJS backend calls it, after checking who owns the data."""
 
 import os
+import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
+import anyio.to_thread
 import pyarrow.parquet as pq
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
@@ -18,8 +21,17 @@ from .text import PipelineError, fold
 STORAGE = Path(os.environ.get("STORAGE_DIR") or Path(__file__).parents[2] / "storage").resolve()
 PREVIEW_ROWS = 12
 MAX_JOB_ROWS = 300_000
+# Each request may need a few hundred MB, so the others wait for their turn.
+MAX_PARALLEL = 4
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    anyio.to_thread.current_default_thread_limiter().total_tokens = MAX_PARALLEL
+    yield
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.exception_handler(PipelineError)
@@ -113,12 +125,12 @@ class ExportRequest(AnalysisRequest):
     bom: bool
 
 
-# Plain functions, so that FastAPI runs this heavy work outside its event loop.
 @app.get("/health")
-def health() -> dict:
+async def health() -> dict:
     return {"status": "ok"}
 
 
+# Plain functions from here on, so that FastAPI runs this heavy work outside its event loop.
 @app.post("/inspect")
 def inspect(request: InspectRequest) -> dict:
     table = read_table(request.name, read_stored(request.key))
@@ -147,7 +159,10 @@ def clean_files(request: CleanRequest) -> dict:
     rows, summary = clean(sources, request.rules.model_dump())
     output = stored(request.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_bytes(exporting.to_parquet(rows))
+    # Swapped in at once, so that nobody reads half a file.
+    draft = output.with_name(f"{output.name}.{uuid.uuid4().hex}")
+    draft.write_bytes(exporting.to_parquet(rows))
+    draft.replace(output)
     revenue = analyze(rows, {}, len(sources))["kpi"]["revenue"]
     return {**summary, "revenue": revenue}
 
