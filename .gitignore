@@ -233,3 +233,7 @@ dist/
 
 # Bản sao lưu CSDL, có dữ liệu cá nhân
 /backups/
+
+# Kết quả test giao diện
+/frontend/test-results/
+/frontend/playwright-report/
