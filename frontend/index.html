@@ -197,8 +197,46 @@
   </div>
 </section>
 
-<!-- Tạm thời cho các màn hình chưa làm -->
-<section class="view on" id="vsoon"><div class="card"><div class="empty">Màn hình này đang được xây dựng.</div></div></section>
+<section class="view" id="va1">
+  <div class="head"><div><h2>Tổng quan hệ thống</h2><div class="muted" id="a1Sub"></div></div></div>
+  <div class="g g-4" id="aKpis"></div>
+  <div class="g g-21" style="margin-top:16px">
+    <div class="card"><div class="ch"><h3>File xử lý theo ngày (14 ngày)</h3></div><div class="col-chart" id="aFiles"></div><div style="height:14px"></div></div>
+    <div class="card future"><div class="ch"><h3>Doanh thu</h3><span class="tag n">Tương lai</span></div>
+      <div class="pad" style="height:190px"></div>
+      <div class="ov" style="top:50px"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><b style="margin-top:8px;color:var(--text)">Tính năng tương lai</b><span style="font-size:13px;max-width:260px">Gói đăng ký và xem quảng cáo để được xử lý miễn phí. Chưa làm trong bản này.</span></div></div>
+  </div>
+  <div class="g g-2" style="margin-top:16px">
+    <div class="card"><div class="ch"><h3>Người dùng mới theo tháng</h3></div><div class="col-chart" id="aUsers"></div><div style="height:14px"></div></div>
+    <div class="card"><div class="ch"><h3>Báo lỗi cần xử lý</h3><button class="btn sm" data-go="a4">Xem tất cả</button></div><div id="aRecent"></div></div>
+  </div>
+</section>
+
+<section class="view" id="va2">
+  <div class="head"><div><h2>Người dùng</h2><div class="muted" id="a2Sub"></div></div>
+    <div class="toolbar"><input id="uq" aria-label="Tìm tên, email" placeholder="Tìm tên, email…"><select id="uRole" aria-label="Vai trò"><option value="">Mọi vai trò</option><option value="user">User</option><option value="admin">Admin</option></select><select id="uStatus" aria-label="Trạng thái tài khoản"><option value="">Mọi trạng thái</option><option value="active">Hoạt động</option><option value="locked">Đã khóa</option></select></div></div>
+  <div class="card"><div class="tbl-wrap" style="max-height:none"><table id="userTbl"></table></div></div>
+</section>
+
+<section class="view" id="va3">
+  <div class="head"><div><h2>File người dùng đã xử lý</h2><div class="muted">Chỉ hiện thông tin tóm tắt. Admin không mở được nội dung dữ liệu của người dùng.</div></div>
+    <div class="toolbar"><select id="fUser" aria-label="Người dùng"><option value="">Tất cả người dùng</option></select><input id="fq" aria-label="Tìm tên file" placeholder="Tìm tên file…"></div></div>
+  <div class="card"><div class="tbl-wrap" style="max-height:none"><table id="fileTbl"></table></div></div>
+</section>
+
+<section class="view" id="va4">
+  <div class="head"><div><h2>Báo lỗi từ người dùng</h2><div class="muted">Chọn một báo lỗi để xem chi tiết, phản hồi và cập nhật trạng thái.</div></div>
+    <div class="toolbar"><select id="tStatus" aria-label="Trạng thái báo lỗi"><option value="">Mọi trạng thái</option><option value="new">Mới</option><option value="in_progress">Đang xử lý</option><option value="resolved">Đã giải quyết</option></select></div></div>
+  <div class="g g-12">
+    <div class="card" style="align-self:start"><div id="adTickets"></div></div>
+    <div class="card" id="adDetail"><div class="empty">Chọn một báo lỗi ở danh sách bên trái.</div></div>
+  </div>
+</section>
+
+<section class="view" id="va5">
+  <div class="head"><div><h2>Nhật ký hoạt động</h2><div class="muted">Ghi lại đăng nhập, xử lý file, khóa tài khoản, phản hồi báo lỗi.</div></div></div>
+  <div class="card"><div class="tbl-wrap" style="max-height:none"><table id="auditTbl"></table></div></div>
+</section>
 </main>
 </div>
 <div class="scrim" id="scrim"></div>

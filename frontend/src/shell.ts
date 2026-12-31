@@ -36,9 +36,8 @@ let lastStep: View = '1';
 export const lastStepName = (): string => `Bước ${lastStep} – ${CRUMBS[lastStep]}`;
 
 export function show(view: View): void {
-  const target = document.getElementById(`v${view}`) ?? $('#vsoon');
   if (view <= '3') lastStep = view;
-  $$('.view').forEach((el) => el.classList.toggle('on', el === target));
+  $$('.view').forEach((el) => el.classList.toggle('on', el.id === `v${view}`));
   $$('.st').forEach((el) => {
     const step = el.dataset.v!;
     el.classList.toggle('on', step === view);

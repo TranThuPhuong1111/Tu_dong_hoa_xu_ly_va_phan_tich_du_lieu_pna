@@ -7,3 +7,9 @@
 /* Ngăn kéo đang đóng thì không đổ bóng lên trang và không nhận phím Tab. */
 .drawer{visibility:hidden}
 .drawer.on{visibility:visible}
+
+/* Bảng Người dùng có thêm nút đổi vai trò nên thu hẹp lề để vừa màn hình 1280px. */
+#userTbl th,#userTbl td{padding-left:9px;padding-right:9px}
+
+/* Biểu đồ 14 cột rộng hơn màn hình điện thoại: cuộn trong thẻ, không cuộn cả trang. */
+@media(max-width:860px){.col-chart{overflow-x:auto}}
