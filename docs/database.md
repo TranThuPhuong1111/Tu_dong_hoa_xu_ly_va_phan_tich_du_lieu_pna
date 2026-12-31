@@ -21,6 +21,7 @@ erDiagram
 | `users` | Phụ trách A | Email không phân biệt hoa thường. `password_hash` trống nếu chỉ dùng Google. `status = 'locked'` là do admin khóa, khác với khóa tạm ở `login_attempts` |
 | `sessions` | Phụ trách A | Chỉ lưu hash của token trong cookie |
 | `login_attempts` | Phụ trách A | Số lần nhập sai liên tiếp theo cặp tài khoản và IP (5.4). `account_hash` là hash vì người dùng có thể gõ nhầm mật khẩu vào ô email. Dòng hết hạn được dọn khi có người đăng nhập |
+| `rate_limits` | Phụ trách A | Số lần một IP gọi `/auth/register` và `/auth/forgot-password` trong một giờ. Dòng hết hạn được dọn khi có lượt gọi mới |
 | `password_reset_tokens` | Phụ trách A | Chỉ lưu hash. `used_at` để link chỉ dùng được một lần |
 | `audit_logs` | Phụ trách A, Phụ trách B gọi qua `AuditService` | Xóa user thì dòng nhật ký vẫn còn, `actor_id` về NULL |
 | `files` | Phụ trách B | `deleted_at` có giá trị nghĩa là nội dung đã xóa khỏi ổ đĩa, metadata vẫn giữ |

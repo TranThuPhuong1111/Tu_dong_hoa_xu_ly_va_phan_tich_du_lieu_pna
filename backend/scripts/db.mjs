@@ -18,7 +18,12 @@ const ROOT = resolve(import.meta.dirname, '../..');
 const BACKUPS = join(ROOT, 'backups');
 const DB = 'dataflow';
 // Logins and reset links must not come back to life after a restore.
-const SKIPPED_DATA = ['sessions', 'password_reset_tokens', 'login_attempts'];
+const SKIPPED_DATA = [
+  'sessions',
+  'password_reset_tokens',
+  'login_attempts',
+  'rate_limits',
+];
 
 /** Runs a PostgreSQL program inside the container and returns what it prints. */
 async function run(args, { from, to } = {}) {

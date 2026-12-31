@@ -8,6 +8,7 @@ import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { LoginAttemptsService } from './login-attempts.service.js';
 import { PasswordResetService } from './password-reset.service.js';
+import { RateLimitService } from './rate-limit.service.js';
 import { SameOriginGuard } from './same-origin.guard.js';
 import { Session } from './session.entity.js';
 import { SessionsService } from './sessions.service.js';
@@ -20,6 +21,7 @@ import { SessionsService } from './sessions.service.js';
     LoginAttemptsService,
     SessionsService,
     PasswordResetService,
+    RateLimitService,
     MailService,
     { provide: APP_GUARD, useClass: SameOriginGuard },
     { provide: APP_GUARD, useClass: AuthGuard },

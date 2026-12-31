@@ -48,7 +48,7 @@ Mọi dữ liệu qua đường 1 đều phải kiểm tra lại ở backend. Fi
 | A04 Thiết kế | Cao | Sai mật khẩu 5 lần thì khóa tạm 15 phút, theo cặp tài khoản và IP (TC-03) | ✅ 5.4 | `auth.e2e-spec.ts` |
 | | Cao | Link đặt lại dùng một lần, hết hạn sau 15 phút (TC-05) | ✅ 1.7 | `auth.e2e-spec.ts` |
 | | Cao | Giới hạn dung lượng, loại file, chặn macro và zip bomb (TC-11, TC-12) | ⬜ 5.2 | Chờ API tải file |
-| | Trung bình | Giới hạn số lần gọi `/auth/register` và `/auth/forgot-password` theo IP | ⬜ | Chưa có trong kế hoạch. Hiện mỗi tài khoản nhận tối đa một link mỗi phút |
+| | Trung bình | Giới hạn số lần gọi `/auth/register` và `/auth/forgot-password` theo IP | ✅ | Đăng ký 20 lần, quên mật khẩu 10 lần mỗi giờ. `auth.e2e-spec.ts` |
 | A05 Cấu hình | Cao | Thiếu SMTP ở production thì không khởi động, link đặt lại không ra log | ✅ 1.7 | `mail.e2e-spec.ts` |
 | | Trung bình | Header CSP, HSTS, `nosniff`, chặn nhúng iframe, bỏ `X-Powered-By` | ✅ 5.7 | `security.e2e-spec.ts`. Đã chạy các màn User và Admin với bản build kèm CSP, không có vi phạm. CSP vẫn cho phép style nội tuyến vì bản HTML đã duyệt dùng nhiều |
 | | Trung bình | Không mở CORS | ✅ 5.7 | `security.e2e-spec.ts` |

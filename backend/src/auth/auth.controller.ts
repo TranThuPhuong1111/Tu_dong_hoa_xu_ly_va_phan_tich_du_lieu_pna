@@ -18,6 +18,7 @@ import {
   ResetPasswordDto,
 } from './dto.js';
 import { PasswordResetService } from './password-reset.service.js';
+import { RateLimitService } from './rate-limit.service.js';
 import {
   clearSessionCookie,
   readSessionCookie,
@@ -31,6 +32,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly sessions: SessionsService,
     private readonly passwordReset: PasswordResetService,
+    private readonly rateLimit: RateLimitService,
     private readonly audit: AuditService,
   ) {}
 
@@ -41,6 +43,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthUser> {
+    await this.rateLimit.check('register', req.ip);
     const user = await this.auth.register(dto);
     await this.audit.log(user.id, 'register', {
       targetLabel: user.email,
@@ -83,7 +86,11 @@ export class AuthController {
   @Public()
   @Post('forgot-password')
   @HttpCode(204)
-  forgotPassword(@Body() { email }: ForgotPasswordDto): void {
+  async forgotPassword(
+    @Body() { email }: ForgotPasswordDto,
+    @Req() req: Request,
+  ): Promise<void> {
+    await this.rateLimit.check('forgot_password', req.ip);
     this.passwordReset.requestLink(email);
   }
 
