@@ -4,7 +4,7 @@
 
 ## 1. Quy ước chung
 
-- Dấu ➕: API màn hình cần nhưng kế hoạch chưa có.
+- Dấu ➕: API màn hình cần nhưng kế hoạch chưa có. Dấu ✅: hai bên đã chốt ngày 31/12/2026.
 - Mọi đường dẫn có tiền tố `/api`. JSON dùng `camelCase`. Thời gian là ISO 8601 UTC. Tiền là số nguyên VND. Id là UUID.
 - Lỗi theo dạng mặc định của NestJS, `message` là câu tiếng Việt hiển thị thẳng cho người dùng:
   `{ "statusCode": 400, "message": "File vượt quá dung lượng cho phép.", "error": "Bad Request" }`
@@ -88,7 +88,9 @@ Admin **không** đọc `jobs.summary_json`, `job_files.column_map`, `files.stor
 
 Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc được luôn bị loại, đếm ở `baddate`.
 
-➕ `PATCH /jobs/{id}` với `{ "rules": { … } }` → `202`, chạy lại khi người dùng bật/tắt luật. `status` phải chuyển khỏi `done` trước khi trả `202`, nếu không giao diện sẽ đọc nhầm kết quả cũ.
+➕ `PATCH /jobs/{id}` với `{ "rules": { … } }` → `202`, chạy lại khi người dùng bật/tắt luật
+
+✅ API chuyển `status` khỏi `done` **trước khi** trả `202`. Nhờ vậy lần `GET /jobs/{id}` ngay sau đó không đọc nhầm kết quả cũ.
 
 `GET /jobs/{id}` → frontend hỏi lại mỗi giây cho tới khi `status` là `done` hoặc `error`
 
@@ -152,8 +154,10 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 | `sep`, `bom` | Chỉ cho CSV: `,` hoặc `;`, và `1` hoặc `0` |
 
 - Giao diện còn có PDF, SQL, Markdown, SVG. Frontend tự tạo các loại này, dữ liệu lấy từ `format=json` và `analysis`.
-- `json` trả `{ "rows": [...] }`, mỗi dòng có đủ các trường như `GET /jobs/{id}/rows`. `png` trả một file ZIP chứa 4 ảnh biểu đồ.
-- Số liệu tổng hợp luôn bỏ dòng ngoại lai, kể cả khi `scope=all`. Bảng dữ liệu vẫn giữ các dòng đó, có cờ.
+- ✅ `format=json` trả `{ "rows": [...] }`, mỗi dòng có đủ các trường như `GET /jobs/{id}/rows`.
+- ✅ `format=png` trả một file ZIP chứa 4 ảnh biểu đồ.
+- ✅ Số liệu tổng hợp (chỉ số, biểu đồ, nhận định) luôn bỏ dòng ngoại lai, kể cả khi `scope=all`. Tắt luật `outlier` thì không dòng nào bị gắn cờ, nên không có gì để bỏ.
+- Bảng dữ liệu theo bản HTML: `filtered` không có dòng ngoại lai, `all` giữ các dòng đó và gắn cờ `outlier`.
 - ➕ `POST /jobs/{id}/exports` với `{ "formats": ["pdf", "sql"] }` → `204`, ghi thêm vào `exported_formats`. Các định dạng tải qua `GET …/export` thì server tự ghi.
 - Ô bắt đầu bằng `=`, `+`, `-`, `@` phải được vô hiệu hóa trong CSV và Excel (task 5.3, TC-16). Phụ trách A cung cấp quy tắc, hai bên cùng áp dụng.
 

@@ -28,5 +28,6 @@ flowchart LR
 - Ô "Tài khoản demo" ở màn Đăng nhập chỉ hiện khi chạy mock (`VITE_USE_MOCK=true`). Tài khoản thật nằm trong CSDL.
 - Ngăn Xuất báo cáo bỏ ghi chú về prototype Python, vì mọi định dạng đều tải được từ server.
 - "Tải lại báo cáo" trong Lịch sử mở ngăn Xuất báo cáo cho lần xử lý đó, luôn xuất toàn bộ dữ liệu sạch.
+- Xuất "Toàn bộ dữ liệu sạch": số liệu tổng hợp trong báo cáo vẫn bỏ dòng ngoại lai (bản HTML tính cả các dòng đó).
 - Admin không thấy doanh thu của user, có thêm cột dung lượng. Đổi vai trò phải xác nhận, admin không tự đổi vai trò của mình.
 - Thêm màn Đặt lại mật khẩu, nút đổi vai trò, ô đính kèm ảnh báo lỗi.
