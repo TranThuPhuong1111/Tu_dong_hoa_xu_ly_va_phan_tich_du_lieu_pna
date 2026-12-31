@@ -1,5 +1,6 @@
 import { initShell } from './shell';
+import { errorMessage, toast } from './lib/dom';
 import { initAuth } from './views/auth';
 
 initShell();
-void initAuth(() => {});
+initAuth(() => {}).catch((error) => toast(errorMessage(error)));

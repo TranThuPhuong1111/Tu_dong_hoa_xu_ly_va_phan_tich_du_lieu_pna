@@ -26,6 +26,16 @@ npm ci
 npm run dev                      # http://localhost:5173
 ```
 
+## Tạo tài khoản admin
+
+Đăng ký một tài khoản trên giao diện, rồi đổi vai trò bằng lệnh sau (thay bằng email của bạn):
+
+```powershell
+docker compose exec db psql -U dataflow -d dataflow -c "UPDATE users SET role = 'admin' WHERE email = 'ban@vidu.vn'"
+```
+
+Tải lại trang để vào màn quản trị.
+
 ## Test
 
 ```powershell

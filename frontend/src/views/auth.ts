@@ -1,4 +1,4 @@
-import { api } from '../api';
+import { api, usingMock } from '../api';
 import { resetMockAccounts } from '../api/mock-auth';
 import type { User } from '../api/types';
 import { $, $$, errorMessage, toast } from '../lib/dom';
@@ -47,6 +47,22 @@ function initModals(): void {
   });
 }
 
+/** The demo accounts exist only in the mock. */
+function initDemoBox(): void {
+  $('.demo').hidden = false;
+  $$('[data-fill]').forEach((el) => {
+    el.onclick = () => {
+      input('#lgEmail').value = el.dataset.fill!;
+      input('#lgPass').value = 'demo123';
+    };
+  });
+  $('#resetDemo').onclick = () => {
+    if (!confirm('Xóa toàn bộ dữ liệu demo và tạo lại từ đầu?')) return;
+    resetMockAccounts();
+    toast('Đã đặt lại dữ liệu demo');
+  };
+}
+
 function initLogin(onLogin: (user: User) => void): void {
   const passwordError = (message: string): void => {
     $('#passErr').textContent = message;
@@ -60,17 +76,7 @@ function initLogin(onLogin: (user: User) => void): void {
       field.type === 'password' ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
     );
   };
-  $$('[data-fill]').forEach((el) => {
-    el.onclick = () => {
-      input('#lgEmail').value = el.dataset.fill!;
-      input('#lgPass').value = 'demo123';
-    };
-  });
-  $('#resetDemo').onclick = () => {
-    if (!confirm('Xóa toàn bộ dữ liệu demo và tạo lại từ đầu?')) return;
-    resetMockAccounts();
-    toast('Đã đặt lại dữ liệu demo');
-  };
+  if (usingMock) initDemoBox();
 
   $('#loginForm').onsubmit = (e) => {
     e.preventDefault();
@@ -193,9 +199,8 @@ export async function initAuth(onLogout: () => void): Promise<void> {
 
   // A reset link must work even when someone is still logged in on this browser.
   const resetting = new URLSearchParams(location.search).has('reset');
-  if (resetting) await api.logout();
   initForgotAndReset();
-  if (resetting) return;
+  if (resetting) return api.logout();
   const user = await api.me();
   if (user) enterApp(user);
 }
