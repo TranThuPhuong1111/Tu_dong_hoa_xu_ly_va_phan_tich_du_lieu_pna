@@ -1,10 +1,10 @@
-# Hợp đồng giữa Phụ trách A và Phụ trách B
+# Tài liệu API
 
-**Trạng thái: BẢN NHÁP, chờ Phụ trách B xác nhận.** Ai muốn đổi thì sửa file này trước, báo người kia, rồi mới sửa code.
+Mọi API dưới đây đã có, trừ đăng nhập bằng Google (1.6). Muốn đổi thì sửa file này trước rồi mới sửa code.
 
 ## 1. Quy ước chung
 
-- Dấu ➕: API màn hình cần nhưng kế hoạch chưa có. Dấu ✅: hai bên đã chốt ngày 31/12/2026.
+- Dấu ➕: API màn hình cần nhưng kế hoạch không ghi. Dấu ✅: quy tắc đã chốt ngày 31/12/2026.
 - Mọi đường dẫn có tiền tố `/api`. JSON dùng `camelCase`. Thời gian là ISO 8601 UTC. Tiền là số nguyên VND. Id là UUID.
 - Lỗi theo dạng mặc định của NestJS, `message` là câu tiếng Việt hiển thị thẳng cho người dùng:
   `{ "statusCode": 413, "message": "File vượt quá 20 MB.", "error": "Payload Too Large" }`
@@ -16,7 +16,10 @@
 | 403 | Sai vai trò, hoặc yêu cầu thay đổi dữ liệu được gửi từ một trang web khác |
 | 404 | Không tồn tại **hoặc thuộc về người khác** (không để lộ là có tồn tại) |
 | 409 | Job chưa xử lý xong |
+| 410 | File hoặc kết quả đã quá hạn lưu và bị xóa |
 | 413 / 415 | File quá lớn / sai loại |
+| 429 | Gọi quá nhiều, hoặc đang có 5 job chưa xong |
+| 503 | Pipeline chưa sẵn sàng hoặc xử lý quá lâu |
 
 ## 2. Xác thực dùng chung (đã có, task 1.5)
 
@@ -36,19 +39,19 @@ export class JobsController {
 // AuthUser = { id: string; email: string; name: string; role: 'user' | 'admin' }
 ```
 
-- Mọi truy vấn của Phụ trách B phải lọc theo `owner_id = user.id`, kể cả với admin.
-- Chống CSRF được bật chung cho cả ứng dụng, Phụ trách B không phải làm gì thêm.
+- Mọi truy vấn trong `files`, `jobs`, `tickets` phải lọc theo `owner_id = user.id`, kể cả với admin.
+- Chống CSRF được bật chung cho cả ứng dụng, route mới không phải làm gì thêm.
 - Ghi nhật ký bằng `AuditService.log(user.id, action, { targetType, targetId, targetLabel })` cho: xử lý file (`job_create`), xóa lịch sử (`job_delete`), gửi báo lỗi (`ticket_create`). `AuditService` nằm ở `../audit/audit.module.js`, inject thẳng, không cần import module.
 - Body của request khai báo bằng class DTO với `class-validator`, `message` viết tiếng Việt. Trường không khai báo bị bỏ.
 
 ## 3. CSDL
 
-Xem [database.md](database.md). Admin đọc trực tiếp các cột sau, nên Phụ trách B cần luôn điền đủ:
+Xem [database.md](database.md). Admin đọc trực tiếp các cột sau, nên các API khác phải luôn điền đủ:
 `files(owner_id, original_name, size_bytes, rows, created_at)`, `jobs(owner_id, status, raw_rows, clean_rows, exported_formats, created_at)`, `tickets`, `ticket_messages`.
 
 Admin **không** đọc `jobs.summary_json`, `job_files.column_map`, `files.storage_key`.
 
-## 4. API của Phụ trách B
+## 4. API cho User
 
 ### Bước 1: Nhập dữ liệu
 
@@ -80,16 +83,20 @@ Kiểm tra file tải lên (task 5.2, TC-11, TC-12). Từ chối thì không lư
 | Lớn hơn 20 MB (20 × 1024 × 1024 byte) | 413 | File vượt quá 20 MB. |
 | `.xlsx` có tổng dung lượng sau giải nén trên 200 MB (zip bomb) | 413 | File quá lớn sau khi giải nén. |
 | Đuôi khác `.csv`, `.txt`, `.xlsx`, `.xls`, kể cả `.xlsm` | 415 | Chỉ nhận file .csv, .txt, .xlsx, .xls. |
+| Một file trên 200.000 dòng, hoặc các file trong một job cộng lại trên 300.000 dòng | 413 | File có quá nhiều dòng. Tối đa 200.000 dòng. |
+| File trống | 400 | File không có dữ liệu. |
 | Có macro | 415 | File có macro. Hãy lưu lại dạng .xlsx rồi tải lên. |
 | Nội dung không khớp với đuôi file | 415 | Nội dung file không đúng định dạng {đuôi}. |
 
-- NestJS chặn quá 20 MB ngay trong lúc nhận file, không đợi nhận xong. Các mục còn lại kiểm tra trước khi mở file bằng pandas hoặc openpyxl.
+- NestJS chặn quá 20 MB ngay trong lúc nhận file, không đợi nhận xong. Các mục còn lại do pipeline kiểm tra trước khi đọc nội dung.
 - Không dựa vào MIME do trình duyệt gửi: MIME giả được, và Windows thường gửi `.csv` là `application/vnd.ms-excel`. Xem nội dung thật:
   - `.xlsx`: là file ZIP có `xl/workbook.xml`. Có macro khi trong ZIP có tên chứa `vbaProject` hoặc thư mục `xl/macrosheets/`, không phân biệt hoa thường.
   - `.xls`: bắt đầu bằng byte `D0 CF 11 E0 A1 B1 1A E1`. Có macro khi chứa chuỗi `_VBA_PROJECT` mã hóa UTF-16LE.
   - `.csv`, `.txt`: không có byte `00`, trừ file UTF-16 (bắt đầu bằng `FF FE` hoặc `FE FF`).
 
-➕ `DELETE /files/{id}` → `204`
+➕ `DELETE /files/{id}` → `204`, xóa nội dung khỏi ổ đĩa ngay. File đã dùng trong một job thì giữ lại tên và dung lượng cho lịch sử.
+
+File tải lên và kết quả tự xóa sau `FILE_RETENTION_DAYS` ngày (mặc định 30). Lịch sử vẫn còn, nhưng xem hay tải lại thì nhận `410`.
 
 ### Bước 2: Làm sạch
 
@@ -102,9 +109,9 @@ Kiểm tra file tải lên (task 5.2, TC-11, TC-12). Từ chối thì không lư
 }
 ```
 
-Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc được luôn bị loại, đếm ở `baddate`.
+Mỗi job tối đa 20 file, mỗi người tối đa 5 job đang chờ hoặc đang chạy. Server chạy cùng lúc 2 job, mỗi job tối đa 4 phút. Khởi động lại server thì job dở dang tự chạy lại. Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc được luôn bị loại, đếm ở `baddate`.
 
-➕ `PATCH /jobs/{id}` với `{ "rules": { … } }` → `202`, chạy lại khi người dùng bật/tắt luật
+➕ `PATCH /jobs/{id}` với `{ "rules": { … } }` → `202`, chạy lại khi người dùng bật/tắt luật. `409` nếu job đang chạy, `410` nếu file đã bị xóa (kết quả cũ giữ nguyên)
 
 ✅ API chuyển `status` khỏi `done` **trước khi** trả `202`. Nhờ vậy lần `GET /jobs/{id}` ngay sau đó không đọc nhầm kết quả cũ.
 
@@ -125,9 +132,9 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 }
 ```
 
-`diffs`: tối đa 2 ví dụ cho mỗi cột `date`, `unit_price`, `channel`, `category`, `customer_id`. Các số trong `ruleCounts` chỉ minh họa.
+`diffs`: tối đa 2 ví dụ cho mỗi cột `date`, `unit_price`, `channel`, `category`, `customer_id`. Các số trong `ruleCounts` chỉ minh họa. Khi job chưa xong thì `rawRows`, `cleanRows`, `ruleCounts` là `null` và `diffs` là `[]`.
 
-➕ `GET /jobs/{id}/rows?q=&limit=60` → bảng "Dữ liệu sạch", `q` tìm theo mã đơn, sản phẩm, mã KH, không phân biệt dấu
+➕ `GET /jobs/{id}/rows?q=&limit=60` → bảng "Dữ liệu sạch", `q` tìm theo mã đơn, sản phẩm, mã KH, không phân biệt dấu. `limit` tối đa 200
 
 ```json
 {
@@ -135,6 +142,8 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
   "rows": [{ "date": "2026-03-14", "order_id": "SG00000", "branch": "TP.HCM", "product": "iPhone 15", "category": "Điện thoại", "quantity": 1, "unit_price": 21990000, "revenue": 21990000, "customer_id": "KH0012", "channel": "Online", "source": "Sales_HCM_2026.xlsx", "outlier": false }]
 }
 ```
+
+`quantity` và `unit_price` là `null` khi ô không đọc được và luật `missing` đang tắt.
 
 ### Bước 3: Phân tích
 
@@ -166,23 +175,24 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 | Tham số | Giá trị |
 |---|---|
 | `scope` | `filtered` (mặc định, kèm `from`, `branch`, `category`, `channel`) hoặc `all` |
-| `name` | Tên file, mặc định `bao_cao_doanh_thu` |
+| `name` | Tên file, mặc định `bao_cao_doanh_thu`. Ký tự không dùng được trong tên file đổi thành `_` |
 | `sep`, `bom` | Chỉ cho CSV: `,` hoặc `;`, và `1` hoặc `0` |
+| `as` | Chỉ cho `format=json` khi frontend dựng file SQL: gửi `as=sql` để lịch sử ghi SQL, không ghi JSON |
 
 - Giao diện còn có PDF, SQL, Markdown, SVG. Frontend tự tạo các loại này, dữ liệu lấy từ `format=json` và `analysis`.
 - ✅ `format=json` trả `{ "rows": [...] }`, mỗi dòng có đủ các trường như `GET /jobs/{id}/rows`.
 - ✅ `format=png` trả một file ZIP chứa 4 ảnh biểu đồ.
 - ✅ Số liệu tổng hợp (chỉ số, biểu đồ, nhận định) luôn bỏ dòng ngoại lai, kể cả khi `scope=all`. Tắt luật `outlier` thì không dòng nào bị gắn cờ, nên không có gì để bỏ.
 - Bảng dữ liệu theo bản HTML: `filtered` không có dòng ngoại lai, `all` giữ các dòng đó và gắn cờ `outlier`.
-- ➕ `POST /jobs/{id}/exports` với `{ "formats": ["pdf", "sql"] }` → `204`, ghi thêm vào `exported_formats`. Các định dạng tải qua `GET …/export` thì server tự ghi.
+- ➕ `POST /jobs/{id}/exports` với `{ "formats": ["pdf", "sql"] }` → `204`, ghi thêm vào `exported_formats`. Chỉ nhận `pdf`, `sql`, `md`, `svg`. Các định dạng tải qua `GET …/export` thì server tự ghi.
 
 Chống Formula Injection (task 5.3, TC-16). Chỉ xử lý lúc xuất, dữ liệu trong CSDL giữ nguyên:
 
 | Định dạng | Quy tắc |
 |---|---|
 | CSV | Ô chữ và tên cột bắt đầu bằng `=`, `+`, `-`, `@`, tab hoặc xuống dòng (bỏ qua dấu cách ở đầu) thì thêm `'` phía trước. Ô số giữ nguyên, `-1` vẫn là số |
-| Excel | Ghi ô ở dạng chữ, không thêm `'`. pandas mặc định biến ô bắt đầu bằng `=` thành công thức: với xlsxwriter đặt `strings_to_formulas` và `strings_to_urls` là `False`, với openpyxl đổi `cell.data_type` từ `f` sang `s` |
-| PowerPoint | Biểu đồ của `python-pptx` có một file Excel ẩn bên trong: áp dụng quy tắc CSV cho tên sản phẩm, danh mục, chi nhánh, kênh trước khi vẽ |
+| Excel | Ghi ô ở dạng chữ, không thêm `'`. openpyxl mặc định biến ô bắt đầu bằng `=` thành công thức, nên phải đổi `cell.data_type` từ `f` sang `s` |
+| Word, PowerPoint | Biểu đồ là ảnh, vì biểu đồ gốc của PowerPoint có một file Excel ẩn bên trong |
 | ZIP | File bên trong theo quy tắc của định dạng đó |
 | HTML | Escape HTML |
 | JSON, Parquet | Giữ nguyên |
@@ -195,11 +205,13 @@ Chống Formula Injection (task 5.3, TC-16). Chỉ xử lý lúc xuất, dữ li
 [{ "id": "9c1f…", "createdAt": "2027-01-02T03:04:05Z", "files": ["Sales_HCM_2026.xlsx"], "rawRows": 1333, "cleanRows": 1270, "revenue": 13200000000, "exportedFormats": ["xlsx", "html"], "status": "done" }]
 ```
 
-➕ `DELETE /jobs/{id}` → `204`
+`q` tìm theo tên file, không phân biệt dấu.
+
+➕ `DELETE /jobs/{id}` → `204`, xóa cả kết quả và các file đã tải lên, trừ file mà job khác còn dùng
 
 ### Báo lỗi
 
-`POST /tickets`, `multipart/form-data`: `type`, `title` (tối đa 120 ký tự), `body`, `context` (có thể trống), `attachment` (ảnh PNG, JPEG hoặc WebP, tùy chọn; không nhận SVG vì SVG chạy được mã) → `201`, trả một phần tử như dưới đây
+`POST /tickets`, `multipart/form-data`: `type`, `title` (tối đa 120 ký tự), `body` (tối đa 5000 ký tự), `context` (có thể trống), `attachment` (ảnh PNG, JPEG hoặc WebP, tối đa 5 MB, tùy chọn; không nhận SVG vì SVG chạy được mã) → `201`, trả một phần tử như dưới đây
 
 `GET /tickets` → báo lỗi của chính mình, mới nhất trước
 
@@ -218,7 +230,7 @@ Chống Formula Injection (task 5.3, TC-16). Chỉ xử lý lúc xuất, dữ li
 - ➕ `POST /tickets/{id}/seen` → `204`, đặt `has_unread_reply = false`.
 - ➕ `GET /tickets/{id}/attachment` → ảnh. Chủ báo lỗi và admin xem được.
 
-## 5. API của Phụ trách A
+## 5. API đăng nhập và quản trị
 
 | API | Ghi chú |
 |---|---|

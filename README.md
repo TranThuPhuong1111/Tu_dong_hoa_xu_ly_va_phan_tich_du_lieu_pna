@@ -2,7 +2,7 @@
 
 Web app nhận file CSV/Excel, tự làm sạch, phân tích và xuất báo cáo. Có hai vai trò: User và Admin.
 
-Tài liệu: [kiến trúc](docs/architecture.md) · [CSDL](docs/database.md) · [hợp đồng API](docs/contract.md) · [bảo mật](docs/security.md)
+Tài liệu: [kiến trúc](docs/architecture.md) · [CSDL](docs/database.md) · [hướng dẫn sử dụng](docs/user-guide.md) · [tài liệu API](docs/contract.md) · [bảo mật](docs/security.md)
 
 ## Chạy cả web app bằng một lệnh
 
@@ -16,14 +16,14 @@ Copy-Item .env.example .env
 docker compose up -d --build --wait
 ```
 
-Mở http://localhost:3000. Lệnh này chạy CSDL, backend và giao diện, tự cập nhật CSDL. Lấy code mới thì chạy lại đúng lệnh đó.
+Mở http://localhost:3000. Lệnh này chạy CSDL, pipeline xử lý dữ liệu, backend và giao diện, tự cập nhật CSDL. Lấy code mới thì chạy lại đúng lệnh đó.
 
 - Dừng: `docker compose down`. Dữ liệu vẫn còn. Thêm `-v` thì xóa cả dữ liệu.
-- Xem log, gồm link đặt lại mật khẩu khi chưa có SMTP: `docker compose logs app`.
+- Xem log, gồm link đặt lại mật khẩu khi chưa có SMTP: `docker compose logs app`. Log xử lý file: `docker compose logs pipeline`.
 
 ## Chạy để sửa code (Windows, PowerShell)
 
-Cần Node.js 22 trở lên và Docker Desktop. Nếu web app đang chạy bằng Docker thì tắt trước để nhường cổng 3000: `docker compose stop app`.
+Cần Node.js 22 trở lên, Python 3.12 và Docker Desktop. Nếu web app đang chạy bằng Docker thì tắt trước để nhường cổng 3000: `docker compose stop app`.
 
 ```powershell
 Copy-Item .env.example .env      # rồi đổi các giá trị change_me
@@ -35,7 +35,16 @@ npm run migration:run
 npm run start:dev                # http://localhost:3000/api/health
 ```
 
-Mở cửa sổ PowerShell thứ hai:
+Mở cửa sổ PowerShell thứ hai cho pipeline:
+
+```powershell
+cd pipeline
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m uvicorn app.main:app --port 8000 --reload
+```
+
+Mở cửa sổ thứ ba cho giao diện:
 
 ```powershell
 cd frontend
@@ -80,7 +89,7 @@ Nếu backend chạy bằng Docker: tắt bằng `docker compose stop app`, khô
 - Khôi phục không xóa dữ liệu hiện tại: database cũ được đổi tên thành `dataflow_before_<ngày giờ>`. Kiểm tra xong thì tự xóa bằng lệnh `docker compose exec db dropdb -U dataflow <tên database>`.
 - Mọi người phải đăng nhập lại sau khi khôi phục, vì phiên đăng nhập không được sao lưu.
 - File sao lưu có tên, email và hash mật khẩu của người dùng. Git đã bỏ qua thư mục `backups`. Hãy chép file ra ổ đĩa khác và cất ở nơi chỉ người quản trị mở được.
-- Bản sao lưu chỉ có CSDL, chưa gồm các file người dùng tải lên trong thư mục `storage`.
+- Bản sao lưu chỉ có CSDL, không gồm file người dùng tải lên và kết quả (các file này tự xóa sau 30 ngày). Khôi phục ở máy khác thì lịch sử vẫn còn, nhưng xem hay tải lại báo cáo cũ sẽ báo file đã bị xóa.
 
 ## Test
 
@@ -89,7 +98,12 @@ cd backend
 npm test
 ```
 
-Test giao diện bằng Playwright. Cần `npm ci` ở cả `backend` và `frontend`. Lần đầu tải trình duyệt:
+```powershell
+cd pipeline
+.venv\Scripts\python -m pytest
+```
+
+Test giao diện bằng Playwright. Cần `npm ci` ở cả `backend` và `frontend`, và môi trường Python của `pipeline` ở trên. Lần đầu tải trình duyệt:
 
 ```powershell
 cd frontend
@@ -100,6 +114,6 @@ npx playwright install chromium
 npm run e2e
 ```
 
-Lệnh này tự build và chạy web app ở cổng 3100. Đăng nhập và các màn Admin dùng API thật. File, xử lý và báo lỗi của User còn dùng API giả trong `frontend/e2e/api-stub.ts`: có API thật nào thì xóa route đó.
+Lệnh này tự build và chạy cả web app thật ở cổng 3100, gồm pipeline ở cổng 8100. Không có API giả.
 
-Cả hai loại test xóa sạch database `dataflow_test`, không đụng tới `dataflow`, và dùng chung database này nên đừng chạy cùng lúc.
+Test backend và test giao diện xóa sạch database `dataflow_test`, không đụng tới `dataflow`, và dùng chung database này nên đừng chạy cùng lúc.
