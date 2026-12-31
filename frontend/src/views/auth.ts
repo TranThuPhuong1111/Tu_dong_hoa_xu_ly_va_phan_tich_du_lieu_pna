@@ -1,8 +1,9 @@
 import { api, usingMock } from '../api';
 import { resetMockAccounts } from '../api/mock-auth';
+import { SESSION_EXPIRED } from '../api/http';
 import type { User } from '../api/types';
 import { $, $$, errorMessage, toast } from '../lib/dom';
-import { enterApp } from '../shell';
+import { closeDialogs, enterApp, openDialog } from '../shell';
 
 const MIN_PASSWORD = 6;
 const isEmail = (value: string): boolean => /^\S+@\S+\.\S+$/.test(value);
@@ -29,21 +30,19 @@ function openModal(id: string): void {
   const modal = $(`#${id}`);
   modal.querySelector('form')!.reset();
   modal.querySelectorAll('.err').forEach((el) => (el.textContent = ''));
-  modal.classList.add('on');
+  openDialog(id);
   modal.querySelector('input')!.focus();
 }
-
-const closeModals = (): void => $$('.modal').forEach((el) => el.classList.remove('on'));
 
 function initModals(): void {
   $$('[data-modal]').forEach((el) => (el.onclick = () => openModal(el.dataset.modal!)));
   $$('.modal').forEach((modal) => {
     modal.onclick = (e) => {
-      if (e.target === modal || (e.target as Element).closest('[data-close]')) closeModals();
+      if (e.target === modal || (e.target as Element).closest('[data-close]')) closeDialogs();
     };
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeModals();
+    if (e.key === 'Escape') closeDialogs();
   });
 }
 
@@ -126,7 +125,7 @@ function initRegister(onLogin: (user: User) => void): void {
       $<HTMLButtonElement>('#rgSend'),
       async () => {
         const user = await api.register({ name, email, password });
-        closeModals();
+        closeDialogs();
         onLogin(user);
       },
       (message) => ($('#rgErr').textContent = message),
@@ -144,7 +143,7 @@ function initForgotAndReset(): void {
       $<HTMLButtonElement>('#fgSend'),
       async () => {
         await api.forgotPassword({ email });
-        closeModals();
+        closeDialogs();
         toast('Đã gửi link đặt lại mật khẩu (nếu email tồn tại)');
       },
       (message) => ($('#fgErr').textContent = message),
@@ -171,7 +170,7 @@ function initForgotAndReset(): void {
       $<HTMLButtonElement>('#rsSend'),
       async () => {
         await api.resetPassword({ token, password });
-        closeModals();
+        closeDialogs();
         toast('Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.');
       },
       (message) => ($('#rsErr').textContent = message),
@@ -179,28 +178,41 @@ function initForgotAndReset(): void {
   };
 }
 
-/** `onLogout` clears whatever the previous user left on screen. */
-export async function initAuth(onLogout: () => void): Promise<void> {
+/** `onLogin` runs once the user is known. `onLogout` clears whatever they left on screen. */
+export async function initAuth(onLogin: (user: User) => void, onLogout: () => void): Promise<void> {
+  const enter = (user: User): void => {
+    enterApp(user);
+    onLogin(user);
+  };
+  const leave = (): void => {
+    document.body.classList.add('auth');
+    input('#lgPass').value = '';
+    closeDialogs();
+    onLogout();
+  };
   initModals();
-  initLogin(enterApp);
-  initRegister(enterApp);
+  initLogin(enter);
+  initRegister(enter);
 
   $('#logout').onclick = () =>
     void submit(
       $<HTMLButtonElement>('#logout'),
       async () => {
         await api.logout();
-        document.body.classList.add('auth');
-        input('#lgPass').value = '';
-        onLogout();
+        leave();
       },
       toast,
     );
+  window.addEventListener(SESSION_EXPIRED, () => {
+    if (document.body.classList.contains('auth')) return;
+    leave();
+    toast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  });
 
   // A reset link must work even when someone is still logged in on this browser.
   const resetting = new URLSearchParams(location.search).has('reset');
   initForgotAndReset();
   if (resetting) return api.logout();
   const user = await api.me();
-  if (user) enterApp(user);
+  if (user) enter(user);
 }
