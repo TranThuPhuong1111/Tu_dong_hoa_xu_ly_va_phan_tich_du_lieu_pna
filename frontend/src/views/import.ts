@@ -33,7 +33,11 @@ async function addFiles(list: File[]): Promise<void> {
       files = [...files.filter((f) => f !== replaced), uploaded];
       selected = files.length - 1;
       render();
-      if (replaced) await api.deleteFile(replaced.id);
+      if (replaced) {
+        toast(`Đã thay file ${file.name} cũ`);
+        // The new file is already in place, so a failed cleanup is not a read error.
+        api.deleteFile(replaced.id).catch((error) => toast(errorMessage(error)));
+      }
     } catch (error) {
       if (current !== session) return;
       toast(`Không đọc được ${file.name}: ${errorMessage(error)}`);
@@ -55,6 +59,7 @@ async function removeFile(index: number): Promise<void> {
 }
 
 async function addSamples(): Promise<void> {
+  const current = session;
   const button = $<HTMLButtonElement>('#demoBtn');
   button.disabled = true;
   try {
@@ -65,7 +70,9 @@ async function addSamples(): Promise<void> {
         return new File([await res.blob()], name);
       }),
     );
+    if (current !== session) return;
     await addFiles(samples);
+    if (current !== session) return;
     selected = 0;
     render();
     if (SAMPLES.every((name) => files.some((file) => file.name === name))) {
@@ -80,11 +87,16 @@ async function addSamples(): Promise<void> {
 
 function fileRow(file: UploadedFile, index: number): string {
   const missing = missingColumns(file.columnMap);
+  const problem = missing.length
+    ? `Thiếu ${labels(missing)}`
+    : file.rows
+      ? ''
+      : 'Không có dòng dữ liệu';
   return `<li class="fi${index === selected ? ' sel' : ''}" data-i="${index}">
       <div class="ft ${file.kind}">${file.kind === 'xls' ? 'XLS' : 'CSV'}</div>
       <div style="min-width:0"><div class="nm">${esc(file.name)}</div>
         <div class="meta"><span>${esc(file.format)}</span><span>·</span><span class="num">${formatNumber(file.rows)} dòng</span>
-        ${missing.length ? `<span class="tag bad">Thiếu ${labels(missing)}</span>` : '<span class="tag ok">✓ Đủ cột</span>'}
+        ${problem ? `<span class="tag bad">${problem}</span>` : '<span class="tag ok">✓ Đủ cột</span>'}
         ${file.junkRows ? `<span class="tag warn">Bỏ ${file.junkRows} dòng rác</span>` : ''}</div></div>
       <input value="${esc(file.branch)}" data-b="${index}" title="Chi nhánh" aria-label="Chi nhánh của ${esc(file.name)}">
       <button class="x" data-del="${index}" title="Bỏ file" aria-label="Bỏ file ${esc(file.name)}">${DELETE_ICON}</button></li>`;
@@ -164,7 +176,9 @@ function render(): void {
   renderList();
   renderPreview();
   const total = files.reduce((sum, file) => sum + file.rows, 0);
-  const ready = files.length > 0 && files.every((f) => !missingColumns(f.columnMap).length);
+  const ready =
+    files.length > 0 &&
+    files.every((f) => f.rows > 0 && !missingColumns(f.columnMap).length);
   $('#fileSum').textContent = files.length
     ? `${files.length} file · ${formatNumber(total)} dòng`
     : '';
