@@ -58,7 +58,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthUser> {
-    const user = await this.auth.login(dto);
+    const user = await this.auth.login(dto, req.ip);
     await this.startSession(user, dto.remember ?? false, req, res);
     return user;
   }

@@ -1,9 +1,11 @@
-import { Controller, Get, type INestApplication } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { CurrentUser, Roles, type AuthUser } from '../src/auth/decorators.js';
+import { clientKey } from '../src/auth/login-attempts.service.js';
 import { MailService, type Mail } from '../src/core/mail.service.js';
 
 /** Stands in for the routes that later phases add. */
@@ -28,7 +30,7 @@ const LAN = {
 };
 
 describe('auth', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let db: DataSource;
   const send = vi.fn<(mail: Mail) => Promise<void>>();
 
@@ -60,6 +62,8 @@ describe('auth', () => {
       .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
+    // Lets tests choose the caller's IP address with X-Forwarded-For.
+    app.set('trust proxy', 1);
     await app.init();
     db = app.get(DataSource);
     await db.dropDatabase();
@@ -68,7 +72,7 @@ describe('auth', () => {
   afterAll(() => app.close());
 
   beforeEach(async () => {
-    await db.query('TRUNCATE users, audit_logs CASCADE');
+    await db.query('TRUNCATE users, audit_logs, login_attempts CASCADE');
     send.mockReset().mockResolvedValue();
     await post('register', LAN).expect(201);
   });
@@ -210,6 +214,114 @@ describe('auth', () => {
       const res = await post('login', body).expect(400);
       expect(res.body.message).toBe(message);
     });
+  });
+
+  describe('login attempts', () => {
+    const STRANGER = '203.0.113.9';
+    const OWNER = '198.51.100.7';
+    const tryLogin = (password: string, ip: string, identifier = LAN.email) =>
+      post('login', { identifier, password }).set('X-Forwarded-For', ip);
+    const fail = async (times: number, ip: string, identifier?: string) => {
+      for (let i = 0; i < times; i++)
+        await tryLogin('sai-mat-khau', ip, identifier).expect(401);
+    };
+
+    it('TC-03: blocks after 5 wrong passwords in a row, for 15 minutes', async () => {
+      await fail(5, STRANGER);
+      const res = await tryLogin(LAN.password, STRANGER).expect(429);
+      expect(res.body.message).toBe(
+        'Bạn đã nhập sai quá 5 lần. Thử lại sau 15 phút.',
+      );
+      await tryLogin(LAN.password, STRANGER).expect(429);
+      expect(
+        (await actions()).filter((action) => action === 'login_blocked'),
+      ).toHaveLength(1);
+
+      const [{ left }] = await db.query(
+        `SELECT extract(epoch FROM expires_at - now())::int AS left FROM login_attempts`,
+      );
+      expect(left).toBeGreaterThan(14 * 60);
+      await db.query(`UPDATE login_attempts SET expires_at = now()`);
+      // The count starts over, it does not block again at the first mistake.
+      await fail(1, STRANGER);
+      await tryLogin(LAN.password, STRANGER).expect(200);
+    });
+
+    it('lets the owner in while a stranger is blocked', async () => {
+      await fail(5, STRANGER);
+      await tryLogin('sai-mat-khau', STRANGER).expect(429);
+      await tryLogin(LAN.password, OWNER).expect(200);
+      // The owner logging in does not give the stranger more tries.
+      await tryLogin('sai-mat-khau', STRANGER).expect(429);
+    });
+
+    it('does not block other accounts on the same IP', async () => {
+      await post('register', { ...LAN, email: 'duc@demo.vn' }).expect(201);
+      await fail(5, STRANGER);
+      await tryLogin(LAN.password, STRANGER, 'duc@demo.vn').expect(200);
+    });
+
+    it('does not make the lock longer when the person keeps trying', async () => {
+      await fail(5, STRANGER);
+      await db.query(
+        `UPDATE login_attempts SET expires_at = now() + interval '2 minutes'`,
+      );
+      await tryLogin(LAN.password, STRANGER).expect(429);
+      const res = await tryLogin(LAN.password, STRANGER).expect(429);
+      expect(res.body.message).toContain('sau 2 phút');
+    });
+
+    it('starts over after the right password', async () => {
+      await fail(4, STRANGER);
+      await tryLogin(LAN.password, STRANGER).expect(200);
+      await fail(5, STRANGER);
+    });
+
+    it('counts the login name and the email together', async () => {
+      await fail(3, STRANGER, 'lan');
+      await fail(2, STRANGER, ' LAN@demo.vn ');
+      await tryLogin(LAN.password, STRANGER, 'lan').expect(429);
+    });
+
+    it('treats an unknown email the same and stores nothing readable', async () => {
+      await fail(5, STRANGER, 'khong-co@demo.vn');
+      await tryLogin('x', STRANGER, 'khong-co@demo.vn').expect(429);
+      expect(await actions()).not.toContain('login_blocked');
+      expect(
+        JSON.stringify(await db.query('SELECT * FROM login_attempts')),
+      ).not.toContain('khong-co');
+    });
+
+    it('gives no extra tries to requests sent at the same time', async () => {
+      const results = await Promise.all(
+        Array.from({ length: 12 }, () => tryLogin('sai-mat-khau', STRANGER)),
+      );
+      expect(results.filter((res) => res.status === 401)).toHaveLength(5);
+      expect(results.filter((res) => res.status === 429)).toHaveLength(7);
+    });
+
+    it('a password reset lifts the block', async () => {
+      await fail(5, STRANGER);
+      await post('forgot-password', { email: LAN.email }).expect(204);
+      await vi.waitFor(() => expect(send).toHaveBeenCalled());
+      const token = /reset=([\w-]+)/.exec(send.mock.lastCall![0].text)![1];
+      await post('reset-password', { token, password: 'matkhaumoi' }).expect(
+        204,
+      );
+      await tryLogin('matkhaumoi', STRANGER).expect(200);
+    });
+
+    it.each([
+      ['203.0.113.9', '203.0.113.9'],
+      ['::ffff:203.0.113.9', '203.0.113.9'],
+      ['2001:db8:1:2:aaaa:bbbb:cccc:dddd', '2001:db8:1:2::/64'],
+      ['2001:0DB8:1:2::1', '2001:db8:1:2::/64'],
+      ['2001:db8::1', '2001:db8:0:0::/64'],
+      ['::1', '0:0:0:0::/64'],
+      ['', ''],
+    ])('counts the address "%s" as "%s"', (ip, key) =>
+      expect(clientKey(ip)).toBe(key),
+    );
   });
 
   describe('password reset', () => {

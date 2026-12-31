@@ -6,6 +6,7 @@ export type AuditAction =
   | 'login'
   | 'logout'
   | 'password_reset'
+  | 'login_blocked'
   | 'access_denied'
   | 'job_create'
   | 'job_delete'

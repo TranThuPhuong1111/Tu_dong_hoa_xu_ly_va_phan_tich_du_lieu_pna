@@ -31,6 +31,7 @@ export const AUDIT_ACTION: Record<AuditAction, string> = {
   login: 'Đăng nhập',
   logout: 'Đăng xuất',
   password_reset: 'Đặt lại mật khẩu',
+  login_blocked: 'Tạm khóa đăng nhập',
   access_denied: 'Bị từ chối truy cập',
   job_create: 'Xử lý file',
   job_delete: 'Xóa lịch sử',

@@ -6,6 +6,7 @@ const TABLES = [
   'files',
   'job_files',
   'jobs',
+  'login_attempts',
   'password_reset_tokens',
   'sessions',
   'ticket_messages',
@@ -13,7 +14,7 @@ const TABLES = [
   'users',
 ];
 
-describe('initial migration', () => {
+describe('migrations', () => {
   let db: DataSource;
 
   const tables = async () =>
@@ -41,7 +42,7 @@ describe('initial migration', () => {
 
   it('creates every table, and reverts cleanly', async () => {
     expect(await tables()).toEqual(TABLES);
-    await db.undoLastMigration();
+    for (const _ of db.migrations) await db.undoLastMigration();
     expect(await tables()).toEqual([]);
     await db.runMigrations();
     expect(await tables()).toEqual(TABLES);

@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.module.js';
 import { MailService } from '../core/mail.service.js';
 import type { ResetPasswordDto } from './dto.js';
+import { LoginAttemptsService } from './login-attempts.service.js';
 import { hashToken } from './sessions.service.js';
 
 const LINK_MINUTES = 15;
@@ -19,6 +20,7 @@ export class PasswordResetService {
     private readonly db: DataSource,
     private readonly mail: MailService,
     private readonly audit: AuditService,
+    private readonly attempts: LoginAttemptsService,
   ) {}
 
   /**
@@ -104,6 +106,7 @@ export class PasswordResetService {
       await tx.query(`DELETE FROM sessions WHERE user_id = $1`, [id]);
       return { id, email: changed.email };
     });
+    await this.attempts.clear(user.email);
     await this.audit.log(user.id, 'password_reset', {
       targetType: 'user',
       targetId: user.id,
