@@ -131,6 +131,60 @@ export interface Ticket {
   messages: { author: string; fromAdmin: boolean; body: string; createdAt: string }[];
 }
 
+export interface AdminTicket extends Ticket {
+  user: { name: string; email: string };
+}
+
+export interface AdminStats {
+  users: number;
+  lockedUsers: number;
+  activeUsers: number;
+  jobs: number;
+  rows: number;
+  openTickets: number;
+  newTickets: number;
+  jobsByDay: { date: string; count: number }[];
+  usersByMonth: { month: string; count: number }[];
+  recentTickets: AdminTicket[];
+}
+
+export interface AdminUser extends User {
+  status: 'active' | 'locked';
+  provider: 'password' | 'google';
+  createdAt: string;
+  lastLoginAt: string | null;
+  jobCount: number;
+}
+
+/** Metadata only. Admins never get revenue, column mappings or file contents. */
+export interface AdminJob extends Omit<HistoryEntry, 'revenue'> {
+  user: { id: string; name: string; email: string };
+  sizeBytes: number;
+}
+
+export type AuditAction =
+  | 'register'
+  | 'login'
+  | 'logout'
+  | 'access_denied'
+  | 'job_create'
+  | 'job_delete'
+  | 'ticket_create'
+  | 'user_lock'
+  | 'user_unlock'
+  | 'user_role'
+  | 'ticket_status'
+  | 'ticket_reply';
+
+export interface AuditEntry {
+  id: string;
+  createdAt: string;
+  /** Null when the person was not signed in. */
+  actor: string | null;
+  action: AuditAction;
+  target: string;
+}
+
 /** `message` is Vietnamese text meant to be shown to the user as is. */
 export class ApiError extends Error {
   readonly status: number;
@@ -167,4 +221,12 @@ export interface Api {
   createTicket(form: FormData): Promise<Ticket>;
   listTickets(): Promise<Ticket[]>;
   markTicketSeen(id: string): Promise<void>;
+
+  adminStats(): Promise<AdminStats>;
+  adminListUsers(): Promise<AdminUser[]>;
+  adminUpdateUser(id: string, change: Partial<Pick<AdminUser, 'status' | 'role'>>): Promise<AdminUser>;
+  adminListJobs(): Promise<AdminJob[]>;
+  adminListTickets(): Promise<AdminTicket[]>;
+  adminUpdateTicket(id: string, change: { status?: TicketStatus; reply?: string }): Promise<AdminTicket>;
+  adminAuditLog(): Promise<AuditEntry[]>;
 }

@@ -21,6 +21,11 @@ export const formatMoney = (n: number): string => {
 
 export const formatPercent = (n: number): string => n.toFixed(1).replace('.', ',');
 
+export const formatSize = (bytes: number): string => {
+  const [value, unit] = bytes >= 1024 ** 2 ? [bytes / 1024 ** 2, 'MB'] : [bytes / 1024, 'KB'];
+  return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ${unit}`;
+};
+
 export const formatDateTime = (iso: string): string => {
   const date = new Date(iso);
   return `${date.toLocaleDateString('vi-VN')} ${date.toTimeString().slice(0, 5)}`;

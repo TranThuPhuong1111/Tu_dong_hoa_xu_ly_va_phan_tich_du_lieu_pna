@@ -1,6 +1,6 @@
 import { api } from '../api';
 import type { HistoryEntry } from '../api/types';
-import { jobStatusTag } from '../labels';
+import { formatTags, jobStatusTag, orDash, rowCounts } from '../labels';
 import {
   $,
   $$,
@@ -9,7 +9,6 @@ import {
   fold,
   formatDateTime,
   formatMoney,
-  formatNumber,
   toast,
 } from '../lib/dom';
 import { closeDialogs, onShow, openDialog } from '../shell';
@@ -17,13 +16,6 @@ import { openExport } from './export';
 
 let entries: HistoryEntry[] = [];
 let turn = 0;
-
-/** Figures are missing while a run is still going, or when it failed. */
-export const orDash = (value: number | null, format = formatNumber): string =>
-  value === null ? '–' : format(value);
-export const formatTags = (formats: string[]): string =>
-  formats.map((format) => `<span class="tag n">${esc(format.toUpperCase())}</span>`).join(' ') ||
-  '<span class="faint">chưa xuất</span>';
 
 function renderTable(emptyText: string): void {
   const q = fold($<HTMLInputElement>('#hq').value);
@@ -66,12 +58,9 @@ async function load(): Promise<void> {
 
 function openEntry(id: string): void {
   const entry = entries.find((candidate) => candidate.id === id)!;
-  const { rawRows, cleanRows } = entry;
-  const dropped =
-    rawRows !== null && cleanRows !== null ? ` (loại ${formatNumber(rawRows - cleanRows)})` : '';
   $('#jobTitle').textContent = entry.files.join(', ');
   $('#jobBody').innerHTML = `<table><tbody>
-   <tr><td class="muted">Thời gian</td><td>${formatDateTime(entry.createdAt)}</td></tr><tr><td class="muted">Dòng thô / sạch</td><td class="num">${orDash(rawRows)} / ${orDash(cleanRows)}${dropped}</td></tr>
+   <tr><td class="muted">Thời gian</td><td>${formatDateTime(entry.createdAt)}</td></tr><tr><td class="muted">Dòng thô / sạch</td><td class="num">${rowCounts(entry)}</td></tr>
    <tr><td class="muted">Doanh thu</td><td>${orDash(entry.revenue, formatMoney)}</td></tr><tr><td class="muted">Đã xuất</td><td>${formatTags(entry.exportedFormats)}</td></tr><tr><td class="muted">Trạng thái</td><td>${jobStatusTag(entry.status)}</td></tr></tbody></table>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-close>Đóng</button><button class="btn pri" id="reDl" ${entry.status === 'done' ? '' : 'disabled'}>Tải lại báo cáo</button></div>`;
   $('#reDl').onclick = () => {

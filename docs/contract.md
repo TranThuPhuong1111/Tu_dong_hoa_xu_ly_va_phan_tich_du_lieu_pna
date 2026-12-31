@@ -200,8 +200,48 @@ Luật `trim` luôn bật nên không gửi. Dòng có ngày không đọc đư�
 | `GET /auth/google`, `/auth/google/callback` | Chuyển hướng trình duyệt |
 | `POST /auth/forgot-password` | `{ email }` → luôn `204`, không để lộ email có tồn tại hay không |
 | `POST /auth/reset-password` | `{ token, password }` → `204`. `400` nếu link đã dùng hoặc quá 15 phút. Link có dạng `/?reset=<token>` |
-| `GET /admin/stats`, `GET /admin/users`, `PATCH /admin/users/{id}`, `GET /admin/files`, `GET /admin/tickets`, `PATCH /admin/tickets/{id}`, `GET /admin/audit-logs` | Pha 4 |
 
 User là `{ "id": "…", "email": "lan@demo.vn", "name": "Nguyễn Thị Lan", "role": "user" }`.
 
-Khi admin trả lời, `PATCH /admin/tickets/{id}` thêm một dòng vào `ticket_messages`, đặt `has_unread_reply = true` và cập nhật `updated_at`.
+### Quản trị
+
+Chỉ admin gọi được, user nhận `403`. Danh sách trả hết một lần, giao diện tự lọc và tìm. Ngày và tháng tính theo giờ Việt Nam.
+
+`GET /admin/stats` (`users`, `lockedUsers`, `activeUsers` chỉ đếm vai trò user, `activeUsers` là đăng nhập trong 7 ngày)
+
+```json
+{
+  "users": 8, "lockedUsers": 1, "activeUsers": 5,
+  "jobs": 24, "rows": 48210,
+  "openTickets": 3, "newTickets": 2,
+  "jobsByDay": [{ "date": "2027-01-02", "count": 4 }],
+  "usersByMonth": [{ "month": "2027-01", "count": 2 }],
+  "recentTickets": []
+}
+```
+
+`jobsByDay` luôn đủ 14 ngày, `usersByMonth` đủ 6 tháng, cũ trước, ngày trống là `0`. `recentTickets`: tối đa 4 báo lỗi chưa giải quyết, cùng dạng với `GET /admin/tickets`.
+
+`GET /admin/users`
+
+```json
+[{ "id": "…", "email": "lan@demo.vn", "name": "Nguyễn Thị Lan", "role": "user", "status": "active", "provider": "password", "createdAt": "2026-10-02T03:00:00Z", "lastLoginAt": null, "jobCount": 6 }]
+```
+
+`PATCH /admin/users/{id}` với `{ "status": "locked" }` hoặc `{ "role": "admin" }` → user sau khi đổi. Khóa thì xóa luôn các phiên của tài khoản đó. `400` nếu admin tự khóa hoặc tự đổi vai trò của mình.
+
+`GET /admin/files` → các lần xử lý của user, chỉ có metadata, `sizeBytes` là tổng các file
+
+```json
+[{ "id": "9c1f…", "createdAt": "2027-01-02T03:04:05Z", "user": { "id": "…", "name": "Nguyễn Thị Lan", "email": "lan@demo.vn" }, "files": ["Sales_HCM_2026.xlsx"], "sizeBytes": 84213, "rawRows": 1333, "cleanRows": 1270, "exportedFormats": ["xlsx"], "status": "done" }]
+```
+
+`GET /admin/tickets` → như `GET /tickets`, của mọi user, thêm `"user": { "name": "…", "email": "…" }`
+
+`PATCH /admin/tickets/{id}` với `{ "status": "resolved", "reply": "…" }`, có ít nhất một trường → báo lỗi sau khi đổi. Có `reply` thì thêm một dòng vào `ticket_messages`, đặt `has_unread_reply = true` và cập nhật `updated_at`. Trả lời một báo lỗi `new` mà không gửi `status` thì báo lỗi chuyển sang `in_progress`.
+
+`GET /admin/audit-logs` → 200 dòng mới nhất, `actor` là `null` nếu chưa đăng nhập
+
+```json
+[{ "id": "812", "createdAt": "2027-01-02T03:04:05Z", "actor": "Ngô Quang Minh", "action": "user_lock", "target": "nam@demo.vn" }]
+```

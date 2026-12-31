@@ -32,6 +32,8 @@ async function send(method: string, path: string, body?: object): Promise<Respon
 const getJson = async <T>(path: string): Promise<T> => (await send('GET', path)).json();
 const postJson = async <T>(path: string, body: object): Promise<T> =>
   (await send('POST', path, body)).json();
+const patchJson = async <T>(path: string, body: object): Promise<T> =>
+  (await send('PATCH', path, body)).json();
 const run = async (method: string, path: string, body?: object): Promise<void> => {
   await send(method, path, body);
 };
@@ -80,4 +82,12 @@ export const httpApi: Api = {
   createTicket: (form) => postJson('/tickets', form),
   listTickets: () => getJson('/tickets'),
   markTicketSeen: (id) => run('POST', `/tickets/${id}/seen`),
+
+  adminStats: () => getJson('/admin/stats'),
+  adminListUsers: () => getJson('/admin/users'),
+  adminUpdateUser: (id, change) => patchJson(`/admin/users/${id}`, change),
+  adminListJobs: () => getJson('/admin/files'),
+  adminListTickets: () => getJson('/admin/tickets'),
+  adminUpdateTicket: (id, change) => patchJson(`/admin/tickets/${id}`, change),
+  adminAuditLog: () => getJson('/admin/audit-logs'),
 };
