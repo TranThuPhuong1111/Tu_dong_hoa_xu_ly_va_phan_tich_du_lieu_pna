@@ -67,8 +67,6 @@ describe('auth', () => {
     app.set('trust proxy', 1);
     await app.init();
     db = app.get(DataSource);
-    await db.dropDatabase();
-    await db.runMigrations();
   });
   afterAll(() => app.close());
 
