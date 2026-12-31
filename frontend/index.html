@@ -94,6 +94,34 @@
   <button class="btn pri" id="exportBtn" disabled><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Xuất báo cáo</button>
 </header>
 <main>
+<section class="view" id="v1">
+  <div class="head">
+    <div><h2>Nhập dữ liệu</h2><div class="muted">Thả file CSV hoặc Excel. Hệ thống tự nhận dấu phân cách, mã hóa, sheet, dòng tiêu đề và tên cột.</div></div>
+    <button class="btn pri" id="toClean" disabled>Làm sạch dữ liệu →</button>
+  </div>
+  <div class="g g-12">
+    <label class="drop" id="drop" for="fileIn">
+      <input type="file" id="fileIn" accept=".csv,.txt,.xlsx,.xls,.xlsm" multiple hidden>
+      <div class="ic"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></div>
+      <b>Kéo thả file vào đây</b>
+      <span class="muted">hoặc bấm để chọn · .csv .xlsx .xls · nhiều file cùng lúc</span>
+      <span class="faint" style="font-size:12px;margin-top:6px;display:flex;gap:6px;align-items:center"><svg class="i" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Quản trị viên không xem được nội dung file</span>
+      <button class="btn sm" id="demoBtn" style="margin-top:10px" type="button">Thử với dữ liệu mẫu</button>
+    </label>
+    <div class="card">
+      <div class="ch"><h3>File đã nhập</h3><span class="muted num" id="fileSum" style="font-size:13px"></span></div>
+      <ul class="flist" id="flist"></ul>
+    </div>
+  </div>
+  <div class="card" id="mapCard" style="margin-top:16px;display:none">
+    <div class="ch">
+      <div><h3 id="pvTitle">Xem trước</h3><div class="muted" style="font-size:12px">Ô xanh trên mỗi cột là cột chuẩn được gán tự động. Gán sai thì chọn lại ngay tại đó.</div></div>
+      <span id="mapStat"></span>
+    </div>
+    <div class="tbl-wrap"><table id="pvTbl"></table></div>
+  </div>
+</section>
+
 <!-- Tạm thời cho các màn hình chưa làm -->
 <section class="view on" id="vsoon"><div class="card"><div class="empty">Màn hình này đang được xây dựng.</div></div></section>
 </main>
