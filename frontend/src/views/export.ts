@@ -83,7 +83,10 @@ export function resetExport(): void {
   setOpen(false);
 }
 
-function download(content: Blob, fileName: string): void {
+/** Chrome silently drops downloads beyond about ten per second. */
+const DOWNLOAD_GAP_MS = 150;
+
+async function download(content: Blob, fileName: string): Promise<void> {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(content);
   link.download = fileName;
@@ -91,6 +94,7 @@ function download(content: Blob, fileName: string): void {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+  await new Promise((resolve) => setTimeout(resolve, DOWNLOAD_GAP_MS));
 }
 
 /** Returns the text for the success message. */
@@ -101,7 +105,7 @@ async function exportAll(printWindow: Window | null): Promise<string> {
   const name = input('#oName').value.trim() || 'bao_cao';
   const stamp = new Date().toISOString().slice(0, 10);
   const base = { scope: all ? 'all' : 'filtered', ...filter, name };
-  const save = (content: Blob, id: string): void => download(content, `${name}_${stamp}.${id}`);
+  const save = (content: Blob, id: string): Promise<void> => download(content, `${name}_${stamp}.${id}`);
   const text = (content: string): Blob => new Blob([content], { type: 'text/plain;charset=utf-8' });
 
   const picked = FORMATS.filter(({ id }) => chosen.has(id));
@@ -112,15 +116,16 @@ async function exportAll(printWindow: Window | null): Promise<string> {
 
   const build: Record<string, () => Promise<void> | void> = {
     async sql() {
-      const json = await api.exportJob(jobId, { ...base, format: 'json' });
+      const json = await api.exportJob(jobId, { ...base, format: 'json', as: 'sql' });
       const { rows } = JSON.parse(await json.text()) as { rows: CleanRow[] };
-      save(text(salesSql(rows)), 'sql');
+      await save(text(salesSql(rows)), 'sql');
     },
     md: () => save(text(reportMarkdown(analysis)), 'md'),
-    svg: () =>
-      chartSvgs(analysis).forEach(([chart, svg]) =>
-        download(new Blob([svg], { type: 'image/svg+xml' }), `${chart}.svg`),
-      ),
+    async svg() {
+      for (const [chart, svg] of chartSvgs(analysis)) {
+        await download(new Blob([svg], { type: 'image/svg+xml' }), `${chart}.svg`);
+      }
+    },
     pdf() {
       if (!printWindow) {
         throw new Error('trình duyệt chặn cửa sổ mới, hãy cho phép popup để in PDF');
@@ -139,7 +144,7 @@ async function exportAll(printWindow: Window | null): Promise<string> {
     const csv: Record<string, string> =
       id === 'csv' ? { sep: input('#oSep').value, bom: input('#oBom').value } : {};
     // The server packs the four PNG charts into one archive.
-    save(await api.exportJob(jobId, { ...base, ...csv, format: id }), id === 'png' ? 'png.zip' : id);
+    await save(await api.exportJob(jobId, { ...base, ...csv, format: id }), id === 'png' ? 'png.zip' : id);
   }
   // The server records the formats it produced itself.
   const local = picked.filter((format) => format.local).map(({ id }) => id);

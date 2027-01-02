@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { requireEnv } from '../src/core/env.js';
 
 // Tests drop every table, so they refuse to touch anything but a *_test database.
@@ -17,4 +19,8 @@ Object.assign(process.env, {
   SMTP_USER: '',
   SMTP_PASS: '',
   MAIL_FROM: 'test@demo.vn',
+  STORAGE_DIR: join(tmpdir(), 'dataflow-test-storage'),
+  // Nothing listens there. Specs that need the pipeline start a stand-in.
+  PIPELINE_URL: 'http://127.0.0.1:1',
+  FILE_RETENTION_DAYS: '',
 });

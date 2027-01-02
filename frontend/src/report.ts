@@ -102,7 +102,7 @@ const SQL_COLUMNS: [keyof CleanRow, string][] = [
 ];
 
 export function salesSql(rows: CleanRow[]): string {
-  const literal = (value: string | number | boolean): string =>
+  const literal = (value: string | number | boolean | null): string =>
     typeof value === 'string' ? `'${value.replace(/'/g, "''")}'` : String(value).toUpperCase();
   const columns = SQL_COLUMNS.map((column) => column.join(' ')).join(', ');
   const inserts = rows.map(

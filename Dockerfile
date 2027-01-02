@@ -15,7 +15,8 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim
 WORKDIR /app/backend
-ENV NODE_ENV=production FRONTEND_DIR=/app/frontend/dist
+ENV NODE_ENV=production FRONTEND_DIR=/app/frontend/dist STORAGE_DIR=/data
+RUN mkdir /data && chown node:node /data
 COPY --from=backend /app/backend/package.json ./
 COPY --from=backend /app/backend/node_modules ./node_modules
 COPY --from=backend /app/backend/dist ./dist

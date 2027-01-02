@@ -1,15 +1,11 @@
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, Length, Matches } from 'class-validator';
+import {
+  MAX_BODY,
+  TICKET_STATUS_LABELS,
+  type TicketStatus,
+} from '../tickets/dto.js';
 import type { Role, User } from '../users/user.entity.js';
-
-export const TICKET_STATUS_LABELS = {
-  new: 'Mới',
-  in_progress: 'Đang xử lý',
-  resolved: 'Đã giải quyết',
-} as const;
-export type TicketStatus = keyof typeof TICKET_STATUS_LABELS;
-
-const MAX_REPLY = 5000;
 
 export class UpdateUserDto {
   @IsOptional()
@@ -32,9 +28,9 @@ export class UpdateTicketDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
-  @Length(1, MAX_REPLY, {
+  @Length(1, MAX_BODY, {
     message: ({ value }) =>
-      value ? `Phản hồi tối đa ${MAX_REPLY} ký tự.` : 'Nhập nội dung phản hồi.',
+      value ? `Phản hồi tối đa ${MAX_BODY} ký tự.` : 'Nhập nội dung phản hồi.',
   })
   // PostgreSQL text cannot hold NUL.
   @Matches(/^[^\0]*$/, { message: 'Phản hồi không hợp lệ.' })

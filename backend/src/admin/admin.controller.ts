@@ -1,15 +1,7 @@
-import {
-  Body,
-  Controller,
-  Get,
-  NotFoundException,
-  Param,
-  ParseUUIDPipe,
-  Patch,
-  Req,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { CurrentUser, Roles, type AuthUser } from '../auth/decorators.js';
+import { uuidParam } from '../core/uuid-param.pipe.js';
 import {
   AdminReportsService,
   type AdminJob,
@@ -22,11 +14,6 @@ import {
 } from './admin-tickets.service.js';
 import { AdminUsersService, type AdminUser } from './admin-users.service.js';
 import { UpdateTicketDto, UpdateUserDto } from './dto.js';
-
-/** An id that is not a UUID cannot exist, so it gets the same answer as an unknown one. */
-const idPipe = new ParseUUIDPipe({
-  exceptionFactory: () => new NotFoundException('Không tìm thấy dữ liệu.'),
-});
 
 @Roles('admin')
 @Controller('admin')
@@ -50,11 +37,11 @@ export class AdminController {
   @Patch('users/:id')
   updateUser(
     @CurrentUser() actor: AuthUser,
-    @Param('id', idPipe) id: string,
+    @Param('id', uuidParam) id: string,
     @Body() change: UpdateUserDto,
     @Req() req: Request,
   ): Promise<AdminUser> {
-    return this.users.update(actor, id.toLowerCase(), change, req.ip);
+    return this.users.update(actor, id, change, req.ip);
   }
 
   @Get('files')
@@ -70,7 +57,7 @@ export class AdminController {
   @Patch('tickets/:id')
   updateTicket(
     @CurrentUser() actor: AuthUser,
-    @Param('id', idPipe) id: string,
+    @Param('id', uuidParam) id: string,
     @Body() change: UpdateTicketDto,
     @Req() req: Request,
   ): Promise<AdminTicket> {

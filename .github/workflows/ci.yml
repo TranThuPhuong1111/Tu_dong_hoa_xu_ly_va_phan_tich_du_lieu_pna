@@ -34,6 +34,20 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+  pipeline:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest
   e2e:
     runs-on: ubuntu-latest
     services:
@@ -59,6 +73,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: "*/package-lock.json"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements*.txt
+      - run: pip install -r ../pipeline/requirements.txt
       - run: npm ci && npm --prefix ../backend ci
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
@@ -74,6 +94,11 @@ jobs:
       - run: cp .env.example .env
       - run: docker compose up -d --build --wait
       - run: curl -fsS http://localhost:3000/api/health && curl -fsS http://localhost:3000/ | grep -q '<title>'
+      - name: Upload a file, which both containers must be able to read
+        run: |
+          jq -n --arg password "$(openssl rand -hex 12)" '{name: "CI", email: "ci@demo.vn", $password}' > account.json
+          curl -fsS -c cookies -H 'Content-Type: application/json' -o /dev/null -d @account.json http://localhost:3000/api/auth/register
+          curl -fsS -b cookies -F file=@frontend/public/samples/Sales_HCM_2026.xlsx http://localhost:3000/api/files | grep '"kind":"xls"'
       - if: failure()
         run: docker compose logs
   frontend:

@@ -6,46 +6,16 @@ import {
 import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.module.js';
 import type { AuthUser } from '../auth/decorators.js';
-import {
-  TICKET_STATUS_LABELS,
-  type TicketStatus,
-  type UpdateTicketDto,
-} from './dto.js';
+import { TICKET_STATUS_LABELS, type TicketStatus } from '../tickets/dto.js';
+import { TICKET_COLUMNS, type Ticket } from '../tickets/tickets.service.js';
+import type { UpdateTicketDto } from './dto.js';
 
-export interface AdminTicket {
-  id: string;
-  number: number;
-  type: string;
-  title: string;
-  status: TicketStatus;
-  context: string;
-  hasAttachment: boolean;
-  hasUnreadReply: boolean;
-  createdAt: Date;
+export interface AdminTicket extends Ticket {
   user: { name: string; email: string };
-  messages: {
-    author: string;
-    fromAdmin: boolean;
-    body: string;
-    createdAt: string;
-  }[];
 }
 
-// Anyone but the ticket's owner is an admin, which stays true if that admin is later demoted.
 const SELECT_TICKETS = `
-  SELECT t.id, t.number, t.type, t.title, t.status, t.context,
-         t.attachment_key IS NOT NULL AS "hasAttachment",
-         t.has_unread_reply AS "hasUnreadReply",
-         t.created_at AS "createdAt",
-         json_build_object('name', u.name, 'email', u.email) AS "user",
-         (SELECT coalesce(json_agg(json_build_object(
-                   'author', coalesce(a.name, 'Quản trị viên'),
-                   'fromAdmin', m.author_id IS DISTINCT FROM t.owner_id,
-                   'body', m.body,
-                   'createdAt', to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
-                 ) ORDER BY m.created_at), '[]')
-          FROM ticket_messages m LEFT JOIN users a ON a.id = m.author_id
-          WHERE m.ticket_id = t.id) AS "messages"
+  SELECT ${TICKET_COLUMNS}, json_build_object('name', u.name, 'email', u.email) AS "user"
   FROM tickets t JOIN users u ON u.id = t.owner_id`;
 
 @Injectable()

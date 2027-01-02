@@ -18,6 +18,7 @@ export default defineConfig({
     command: 'npm run e2e:server',
     url: `${ORIGIN}/api/health`,
     timeout: 120_000,
-    env: { VITE_USE_MOCK: 'false' },
+    // Lets the server stop the pipeline and delete its files.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
   },
 });

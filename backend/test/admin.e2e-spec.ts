@@ -89,8 +89,6 @@ describe('admin', () => {
     configureApp(app);
     await app.init();
     db = app.get(DataSource);
-    await db.dropDatabase();
-    await db.runMigrations();
   });
   afterAll(() => app.close());
 
